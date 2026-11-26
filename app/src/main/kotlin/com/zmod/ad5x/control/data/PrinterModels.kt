@@ -99,4 +99,8 @@ data class AppSettings(
     val showInternalMacros: Boolean = false,
     val defaultSlot: Int = 2,
     val printerAlias: String = "AD5X",
+    val dashboardCards: String = "status,temps,chart,control,quick,nav,camera",
+    val compactMode: Boolean = false,
+    val accent: String = "default",
+    val widgetMode: String = "status",
 )

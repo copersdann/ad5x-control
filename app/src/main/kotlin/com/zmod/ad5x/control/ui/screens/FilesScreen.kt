@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Visibility
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zmod.ad5x.control.util.SharedFile
+import com.zmod.ad5x.control.util.NavRequest
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -71,6 +72,10 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
     var slot by remember(state.settings.defaultSlot) { mutableStateOf(state.settings.defaultSlot.toString()) }
     var mode by remember { mutableStateOf("orca") }
     var query by remember { mutableStateOf("") }
+    val requestedFile by NavRequest.file.collectAsStateWithLifecycle()
+    LaunchedEffect(requestedFile) {
+        requestedFile?.let { query = it }
+    }
     var kind by remember { mutableStateOf(Kind.ALL) }
     var sort by remember { mutableStateOf(Sort.DATE) }
     var confirmFile by remember { mutableStateOf<String?>(null) }

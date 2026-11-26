@@ -24,6 +24,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
@@ -45,6 +46,7 @@ fun AD5XControlTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
+    accent: String = "default",
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -56,8 +58,21 @@ fun AD5XControlTheme(
         else -> LightColorScheme
     }
 
+    val accentColor = when (accent) {
+        "blue" -> Color(0xFF1E88E5)
+        "green" -> Color(0xFF2E7D32)
+        "orange" -> Color(0xFFEF6C00)
+        "purple" -> Color(0xFF8E24AA)
+        else -> colorScheme.primary
+    }
+    val themedScheme = if (accent == "default" || (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)) {
+        colorScheme
+    } else {
+        colorScheme.copy(primary = accentColor, primaryContainer = accentColor.copy(alpha = 0.25f))
+    }
+
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = themedScheme,
         typography = Typography,
         content = content
     )

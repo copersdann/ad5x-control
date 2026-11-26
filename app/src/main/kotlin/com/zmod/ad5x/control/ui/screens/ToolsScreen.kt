@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +41,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private val MACRO_PARAMS = mapOf(
+    "PID_TUNE_BED" to mapOf("TEMPERATURE" to "85"),
+    "PID_TUNE_EXTRUDER" to mapOf("TEMPERATURE" to "255", "COOLER" to "80"),
+    "AUTO_FULL_BED_LEVEL" to mapOf("EXTRUDER_TEMP" to "255", "BED_TEMP" to "85", "PROFILE" to "auto", "SAVE" to "1"),
+    "BED_LEVEL_SCREWS_TUNE" to mapOf("EXTRUDER_TEMP" to "130", "BED_TEMP" to "85"),
+)
+
 @Composable
 fun ToolsScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
@@ -45,6 +55,9 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
     var dangerousMacro by remember { mutableStateOf<String?>(null) }
     var updateTarget by remember { mutableStateOf<String?>(null) }
     var repeatFile by remember { mutableStateOf<String?>(null) }
+    var paramMacro by remember { mutableStateOf<String?>(null) }
+    var paramValues by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var profileName by remember { mutableStateOf("auto") }
 
     LaunchedEffect(Unit) {
         vm.loadHistory()
@@ -52,6 +65,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
         vm.loadMesh()
         vm.loadSystem()
         vm.loadUpdates(false)
+        vm.loadMeshProfiles()
     }
 
     SectionCard(title = "Температурные пресеты", icon = Icons.Filled.Build) {
@@ -76,6 +90,18 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
         OutlinedButton(onClick = { vm.loadMesh() }) { Text("Загрузить карту") }
     }
 
+    SectionCard(title = "Профили bed_mesh") {
+        OutlinedTextField(profileName, { profileName = it }, label = { Text("Имя профиля") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { vm.gcode("BED_MESH_PROFILE LOAD=$profileName") }) { Text("Загрузить") }
+            OutlinedButton(onClick = { vm.gcode("BED_MESH_PROFILE SAVE=$profileName") }) { Text("Сохранить") }
+            OutlinedButton(onClick = { dangerousMacro = "BED_MESH_PROFILE REMOVE=$profileName" }) { Text("Удалить") }
+        }
+        state.meshProfiles.forEach { name ->
+            OutlinedButton(onClick = { profileName = name }) { Text(name) }
+        }
+    }
+
     SectionCard(title = "Макросы (${state.macros.size})") {
         OutlinedTextField(macroQuery, { macroQuery = it }, label = { Text("Поиск макроса") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         val list = state.macros.filter {
@@ -85,10 +111,14 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(macro, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = {
-                    if (macro.contains("REBOOT", true) || macro.contains("SHUTDOWN", true) || macro.contains("REMOVE", true)) {
+                    val params = MACRO_PARAMS[macro]
+                    if (params != null) {
+                        paramValues = params
+                        paramMacro = macro
+                    } else if (macro.contains("REBOOT", true) || macro.contains("SHUTDOWN", true) || macro.contains("REMOVE", true)) {
                         dangerousMacro = macro
                     } else vm.runMacro(macro)
-                }) { Text("Выполнить", style = MaterialTheme.typography.labelSmall) }
+                }) { Text(if (macro in MACRO_PARAMS) "Параметры" else "Выполнить", style = MaterialTheme.typography.labelSmall) }
             }
         }
         if (list.isEmpty()) Text("Макросы не найдены")
@@ -195,6 +225,35 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             }
         }
         OutlinedButton(onClick = { vm.loadHistory() }) { Text("Обновить историю") }
+    }
+
+    paramMacro?.let { macro ->
+        AlertDialog(
+            onDismissRequest = { paramMacro = null },
+            title = { Text("Параметры: $macro") },
+            text = {
+                Column {
+                    paramValues.keys.toList().forEach { key ->
+                        OutlinedTextField(
+                            value = paramValues[key] ?: "",
+                            onValueChange = { paramValues = paramValues + (key to it) },
+                            label = { Text(key) },
+                            singleLine = true,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val args = paramValues.toList().joinToString(" ") { "${it.first}=${it.second}" }
+                    BiometricGate.authenticate(context, state.settings.biometricEnabled) {
+                        vm.gcode("$macro $args".trim())
+                    }
+                    paramMacro = null
+                }) { Text("Выполнить") }
+            },
+            dismissButton = { TextButton(onClick = { paramMacro = null }) { Text("Отмена") } },
+        )
     }
 
     repeatFile?.let { name ->

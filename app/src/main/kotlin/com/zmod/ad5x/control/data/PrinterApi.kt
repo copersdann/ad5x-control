@@ -137,6 +137,20 @@ class PrinterApi(
         }.sorted()
     }
 
+    suspend fun bedMeshProfiles(): List<String> {
+        val url = moon("printer/objects/query").newBuilder().addQueryParameter("bed_mesh", "").build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val profiles = root["result"]?.jsonObject?.get("status")?.jsonObject
+            ?.get("bed_mesh")?.jsonObject?.get("profiles")?.jsonObject ?: return emptyList()
+        return profiles.keys.toList().sorted()
+    }
+
+    suspend fun spoolmanSetWeight(id: Int, remaining: Double): String {
+        val url = "${settings().spoolmanBaseUrl.trimEnd('/')}/api/v1/spool/$id"
+        val body = "{\"remaining_weight\":$remaining}".toRequestBody("application/json".toMediaType())
+        return call(Request.Builder().url(url).patch(body).build())
+    }
+
     suspend fun bedMesh(): MeshProfile? {
         val url = moon("printer/objects/query").newBuilder().addQueryParameter("bed_mesh", "").build()
         val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject

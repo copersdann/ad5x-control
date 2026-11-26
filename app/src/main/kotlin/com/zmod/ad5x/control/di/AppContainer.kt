@@ -15,7 +15,9 @@ import com.zmod.ad5x.control.domain.GetMacros
 import com.zmod.ad5x.control.domain.ManageFiles
 import com.zmod.ad5x.control.domain.ManageIfs
 import com.zmod.ad5x.control.domain.SendGcode
+import com.zmod.ad5x.control.domain.GetMeshProfiles
 import com.zmod.ad5x.control.domain.GetSensors
+import com.zmod.ad5x.control.domain.SetSpoolWeight
 import com.zmod.ad5x.control.domain.GetSystemInfo
 import com.zmod.ad5x.control.domain.GetUpdates
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +46,8 @@ class AppContainer(context: Context) {
     val bedMesh = GetBedMesh(repository)
     val system = GetSystemInfo(repository)
     val sensors = GetSensors(repository)
+    val meshProfiles = GetMeshProfiles(repository)
+    val spoolWeight = SetSpoolWeight(repository)
     val updates = GetUpdates(repository)
 
     suspend fun saveSettings(value: AppSettings) {

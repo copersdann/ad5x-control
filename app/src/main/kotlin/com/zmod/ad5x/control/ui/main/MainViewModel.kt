@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zmod.ad5x.control.AD5XApp
 import com.zmod.ad5x.control.StatusWidgetProvider
+import com.zmod.ad5x.control.util.DynamicShortcuts
 import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.HistoryResult
@@ -50,6 +51,7 @@ data class UiState(
     val consoleHistory: List<String> = emptyList(),
     val sensors: SensorState? = null,
     val logText: String = "",
+    val meshProfiles: List<String> = emptyList(),
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -103,6 +105,7 @@ class MainViewModel(application: Application) : ViewModel() {
             file = d.orca?.printFileName ?: d.printer.filename,
             progress = ((d.orca?.printProgress ?: d.printer.progress) * 100).toInt(),
             temps = "${(d.orca?.rightTemp ?: d.printer.nozzle).toInt()}° / ${(d.orca?.platTemp ?: d.printer.bed).toInt()}°",
+            mode = c.settings.value.widgetMode,
         )
     }
 
@@ -181,6 +184,13 @@ class MainViewModel(application: Application) : ViewModel() {
         _uiState.value = _uiState.value.copy(updates = list)
     }
     fun updateComponent(name: String) = action("Обновление $name") { c.updates.update(name) }
+    fun loadMeshProfiles() = action("Профили стола обновлены") {
+        val list = withContext(Dispatchers.IO) { c.meshProfiles() }
+        _uiState.value = _uiState.value.copy(meshProfiles = list)
+    }
+    fun setSpoolWeight(id: Int, grams: Double) = action("Вес катушки $id → $grams г") {
+        c.spoolWeight(id, grams)
+    }
     fun loadSensors() = action("Датчики обновлены") {
         val s = withContext(Dispatchers.IO) { c.sensors() }
         _uiState.value = _uiState.value.copy(sensors = s)
@@ -196,6 +206,7 @@ class MainViewModel(application: Application) : ViewModel() {
     fun loadHistory() = action("История загружена") {
         val h = withContext(Dispatchers.IO) { c.history(30) }
         _uiState.value = _uiState.value.copy(history = h)
+        DynamicShortcuts.update(app, h.jobs.map { it.filename })
     }
     fun loadMacros() = action("Макросы загружены") {
         val m = withContext(Dispatchers.IO) { c.macros() }

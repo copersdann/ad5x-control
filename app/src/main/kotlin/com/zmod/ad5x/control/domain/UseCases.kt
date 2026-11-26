@@ -43,6 +43,14 @@ class GetUpdates(private val repo: PrinterRepository) {
     suspend fun update(name: String) = repo.updateComponent(name)
 }
 
+class GetMeshProfiles(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.bedMeshProfiles()
+}
+
+class SetSpoolWeight(private val repo: PrinterRepository) {
+    suspend operator fun invoke(id: Int, grams: Double) = repo.spoolmanSetWeight(id, grams)
+}
+
 class GetSensors(private val repo: PrinterRepository) {
     suspend operator fun invoke() = repo.sensorStates()
     suspend fun log(path: String) = repo.logTail(path)

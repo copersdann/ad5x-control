@@ -38,6 +38,10 @@ class PreferencesStore(private val context: Context) {
             showInternalMacros = p[KEY_INTERNAL_MACROS] ?: false,
             defaultSlot = p[KEY_DEFAULT_SLOT] ?: 2,
             printerAlias = p[KEY_ALIAS] ?: "AD5X",
+            dashboardCards = p[KEY_DASHBOARD] ?: "status,temps,chart,control,quick,nav,camera",
+            compactMode = p[KEY_COMPACT] ?: false,
+            accent = p[KEY_ACCENT] ?: "default",
+            widgetMode = p[KEY_WIDGET_MODE] ?: "status",
         )
     }
 
@@ -64,6 +68,10 @@ class PreferencesStore(private val context: Context) {
             p[KEY_INTERNAL_MACROS] = s.showInternalMacros
             p[KEY_DEFAULT_SLOT] = s.defaultSlot
             p[KEY_ALIAS] = s.printerAlias
+            p[KEY_DASHBOARD] = s.dashboardCards
+            p[KEY_COMPACT] = s.compactMode
+            p[KEY_ACCENT] = s.accent
+            p[KEY_WIDGET_MODE] = s.widgetMode
         }
     }
 
@@ -87,5 +95,9 @@ class PreferencesStore(private val context: Context) {
         val KEY_INTERNAL_MACROS = androidx.datastore.preferences.core.booleanPreferencesKey("internal_macros")
         val KEY_DEFAULT_SLOT = intPreferencesKey("default_slot")
         val KEY_ALIAS = stringPreferencesKey("printer_alias")
+        val KEY_DASHBOARD = stringPreferencesKey("dashboard_cards")
+        val KEY_COMPACT = androidx.datastore.preferences.core.booleanPreferencesKey("compact_mode")
+        val KEY_ACCENT = stringPreferencesKey("accent")
+        val KEY_WIDGET_MODE = stringPreferencesKey("widget_mode")
     }
 }

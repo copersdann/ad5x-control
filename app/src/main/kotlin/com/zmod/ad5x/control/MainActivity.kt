@@ -39,6 +39,7 @@ class MainActivity : FragmentActivity() {
 
     private fun handleIntent(intent: Intent) {
         intent.getStringExtra("nav")?.let { NavRequest.target.value = it }
+        intent.getStringExtra("file")?.let { NavRequest.file.value = it }
         if (intent.action == Intent.ACTION_SEND) {
             val uri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
             if (uri != null) {

@@ -18,6 +18,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.platform.LocalContext
 import com.zmod.ad5x.control.util.BiometricGate
 import androidx.compose.ui.unit.dp
@@ -25,6 +30,21 @@ import com.zmod.ad5x.control.ui.components.ConfirmDialog
 import com.zmod.ad5x.control.ui.components.SectionCard
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.main.UiState
+
+@Composable
+private fun ColoredCommand(command: String, modifier: Modifier) {
+    val first = command.trim().split(Regex("\\s+")).firstOrNull() ?: ""
+    val color = when {
+        first.startsWith("G") -> Color(0xFF2E7D32)
+        first.startsWith("M") -> Color(0xFF1E88E5)
+        first.startsWith("SET_") -> Color(0xFF8E24AA)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Text(buildAnnotatedString {
+        withStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold)) { append(first) }
+        append(command.removePrefix(first))
+    }, modifier, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+}
 
 @Composable
 fun ConsoleScreen(state: UiState, vm: MainViewModel) {
@@ -70,7 +90,7 @@ fun ConsoleScreen(state: UiState, vm: MainViewModel) {
     SectionCard(title = "История команд (${state.consoleHistory.size})") {
         state.consoleHistory.take(10).forEach { command ->
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(command, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                ColoredCommand(command, Modifier.weight(1f))
                 OutlinedButton(onClick = { vm.gcode(command) }) { Text("Повтор", style = MaterialTheme.typography.labelSmall) }
             }
         }

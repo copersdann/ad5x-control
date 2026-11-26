@@ -9,8 +9,13 @@ import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.zmod.ad5x.control.ui.components.SectionCard
@@ -19,6 +24,8 @@ import com.zmod.ad5x.control.ui.main.UiState
 
 @Composable
 fun SpoolsScreen(state: UiState, vm: MainViewModel) {
+    var spoolId by remember { mutableStateOf("1") }
+    var weight by remember { mutableStateOf("500") }
     SectionCard(title = "Весы ESP32 / Spoolman", icon = Icons.Filled.Scale) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
             Button(onClick = { vm.loadScale() }, Modifier.weight(1f)) { Text("Опросить весы") }
@@ -30,6 +37,13 @@ fun SpoolsScreen(state: UiState, vm: MainViewModel) {
     }
     SectionCard(title = "Spoolman (спулы)") {
         Text(state.spoolText, style = MaterialTheme.typography.bodySmall)
+    }
+    SectionCard(title = "Записать остаток в Spoolman") {
+        OutlinedTextField(spoolId, { spoolId = it }, label = { Text("ID спулы") }, singleLine = true)
+        OutlinedTextField(weight, { weight = it }, label = { Text("Остаток, г") }, singleLine = true)
+        Button(onClick = {
+            vm.setSpoolWeight(spoolId.toIntOrNull() ?: 1, weight.toDoubleOrNull() ?: 0.0)
+        }) { Text("Записать остаток") }
     }
     SectionCard(title = "Настройка") {
         Text("Base URL весов и Spoolman задаются в «Настройки → Интеграции».")

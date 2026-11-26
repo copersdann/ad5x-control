@@ -1,16 +1,21 @@
 package com.zmod.ad5x.control.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -19,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -48,6 +54,11 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     var internalMacros by remember(s.showInternalMacros) { mutableStateOf(s.showInternalMacros) }
     var defaultSlot by remember(s.defaultSlot) { mutableStateOf(s.defaultSlot.toString()) }
     var alias by remember(s.printerAlias) { mutableStateOf(s.printerAlias) }
+    var cards by remember(s.dashboardCards) { mutableStateOf(s.dashboardCards) }
+    var compact by remember(s.compactMode) { mutableStateOf(s.compactMode) }
+    var accent by remember(s.accent) { mutableStateOf(s.accent) }
+    var widgetMode by remember(s.widgetMode) { mutableStateOf(s.widgetMode) }
+    var kiosk by remember { mutableStateOf(false) }
     var scale by remember(s.scaleBaseUrl) { mutableStateOf(s.scaleBaseUrl) }
     var spoolman by remember(s.spoolmanBaseUrl) { mutableStateOf(s.spoolmanBaseUrl) }
     var serial by remember(s.serial) { mutableStateOf(s.serial) }
@@ -99,6 +110,67 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             Text("Показывать внутренние макросы", Modifier.weight(1f))
             Switch(checked = internalMacros, onCheckedChange = { internalMacros = it })
         }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Kiosk / Lock Task", Modifier.weight(1f))
+            Switch(checked = kiosk, onCheckedChange = { value ->
+                try {
+                    val activity = context as? Activity
+                    if (value) activity?.startLockTask() else activity?.stopLockTask()
+                    kiosk = value
+                } catch (_: Exception) { kiosk = false }
+            })
+        }
+    }
+
+    SectionCard(title = "Дашборд: порядок карточек") {
+        val all = listOf(
+            "status" to "Статус", "temps" to "Температуры", "chart" to "График",
+            "control" to "Управление", "quick" to "Быстрые действия",
+            "nav" to "Кнопки разделов", "camera" to "Камера",
+        )
+        val selected = cards.split(',').map { it.trim() }.filter { it.isNotBlank() }.toMutableList()
+        all.forEach { (id, label) ->
+            val visible = id in selected
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Checkbox(checked = visible, onCheckedChange = { checked ->
+                    if (checked && id !in selected) selected.add(id)
+                    else if (!checked) selected.remove(id)
+                    cards = selected.joinToString(",")
+                })
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                if (visible && selected.size > 1) {
+                    val index = selected.indexOf(id)
+                    OutlinedButton(onClick = {
+                        if (index > 0) {
+                            val copy = selected.toMutableList()
+                            val tmp = copy[index - 1]; copy[index - 1] = copy[index]; copy[index] = tmp
+                            cards = copy.joinToString(",")
+                        }
+                    }) { Text("↑", style = MaterialTheme.typography.labelSmall) }
+                    OutlinedButton(onClick = {
+                        if (index < selected.size - 1) {
+                            val copy = selected.toMutableList()
+                            val tmp = copy[index + 1]; copy[index + 1] = copy[index]; copy[index] = tmp
+                            cards = copy.joinToString(",")
+                        }
+                    }) { Text("↓", style = MaterialTheme.typography.labelSmall) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("default" to "По умолч.", "blue" to "Синий", "green" to "Зелёный", "orange" to "Оранж.", "purple" to "Фиолет.").forEach { (id, label) ->
+                FilterChip(selected = accent == id, onClick = { accent = id }, label = { Text(label, style = MaterialTheme.typography.labelSmall) })
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("status" to "Виджет: статус", "temps" to "Температуры", "file" to "Файл", "all" to "Всё").forEach { (id, label) ->
+                FilterChip(selected = widgetMode == id, onClick = { widgetMode = id }, label = { Text(label, style = MaterialTheme.typography.labelSmall) })
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Компактный режим", Modifier.weight(1f))
+            Switch(checked = compact, onCheckedChange = { compact = it })
+        }
     }
 
     SectionCard(title = "Тема и уведомления") {
@@ -136,6 +208,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             dynamicColor = dynamicColor, autoRefresh = autoRefresh, biometricEnabled = biometric,
             keepScreenOn = keepOn, showInternalMacros = internalMacros,
             defaultSlot = defaultSlot.toIntOrNull() ?: 2, printerAlias = alias.trim().ifBlank { "AD5X" },
+            dashboardCards = cards, compactMode = compact, accent = accent, widgetMode = widgetMode,
         ))
         if (monitor) startMonitor(context) else stopMonitor(context)
     }, Modifier.fillMaxWidth()) { Text("Сохранить") }

@@ -120,7 +120,7 @@ fun AppRoot() {
         else -> androidx.compose.foundation.isSystemInDarkTheme()
     }
 
-    AD5XControlTheme(darkTheme = dark, dynamicColor = state.settings.dynamicColor) {
+    AD5XControlTheme(darkTheme = dark, dynamicColor = state.settings.dynamicColor, accent = state.settings.accent) {
         val wide = calculateWindowSizeClass(activity).widthSizeClass != WindowWidthSizeClass.Compact
 
         ModalNavigationDrawer(
