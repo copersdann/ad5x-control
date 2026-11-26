@@ -38,4 +38,5 @@ class AppContainer(context: Context) {
     }
 
     fun cameraUrl(): String = api.cameraUrl()
+    fun thumbnailUrl(path: String): String = api.thumbnailUrl(path)
 }

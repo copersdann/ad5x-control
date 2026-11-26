@@ -18,6 +18,8 @@ class PrinterRepository(private val api: PrinterApi) {
     suspend fun cancel() = api.job("cancel")
     suspend fun start(name: String) = api.startFile(name)
     suspend fun console(script: String) = api.console(script)
+    suspend fun fileMetadata(name: String) = api.fileMetadata(name)
+    fun thumbnailUrl(path: String) = api.thumbnailUrl(path)
     suspend fun upload(name: String, bytes: ByteArray, slot: Int) = api.uploadOrca(name, bytes, slot, true)
     suspend fun uploadMoonraker(name: String, bytes: ByteArray) = api.uploadMoonraker(name, bytes)
     suspend fun setExtruderSlot(slot: Int) = api.setExtruderSlot(slot)

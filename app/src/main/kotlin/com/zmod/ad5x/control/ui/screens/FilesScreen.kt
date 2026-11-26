@@ -1,38 +1,59 @@
 package com.zmod.ad5x.control.ui.screens
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
-import com.zmod.ad5x.control.data.GcodeFile
 import com.zmod.ad5x.control.ui.components.ConfirmDialog
+import com.zmod.ad5x.control.ui.components.LabeledValue
 import com.zmod.ad5x.control.ui.components.SectionCard
 import com.zmod.ad5x.control.ui.components.StatusPill
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.main.UiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,9 +91,9 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
                 Text("В Moonraker", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
         }
-        if (state.busy) {
+        if (state.busy && state.previewFile == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.CircularProgressIndicator(Modifier.padding(4.dp).padding(end = 8.dp).size(16.dp))
+                CircularProgressIndicator(Modifier.size(16.dp).padding(end = 8.dp))
                 Text(state.lastAction, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -113,10 +134,15 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
             OutlinedButton(onClick = { vm.refresh() }) { Text("Обновить", style = MaterialTheme.typography.labelSmall) }
         }
         visible.forEach { f ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(fileIcon(f.name), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp).padding(end = 4.dp))
                 Text(f.name, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
                 StatusPill(formatSize(f.size), MaterialTheme.colorScheme.primary)
                 Text(formatDate(f.modified), style = MaterialTheme.typography.labelSmall)
+                IconButton(onClick = { vm.openPreview(f.name) }) {
+                    Icon(Icons.Filled.Visibility, contentDescription = "Просмотр", modifier = Modifier.size(18.dp))
+                }
                 OutlinedButton(onClick = { confirmFile = f.name }) {
                     Text("Старт", style = MaterialTheme.typography.labelSmall)
                 }
@@ -134,6 +160,45 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
             onDismiss = { confirmFile = null },
         )
     }
+
+    state.previewFile?.let { meta -> FilePreviewDialog(meta, vm) }
+}
+
+@Composable
+private fun FilePreviewDialog(meta: com.zmod.ad5x.control.data.FileMetadata, vm: MainViewModel) {
+    Dialog(onDismissRequest = { vm.closePreview() }) {
+        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(16.dp)) {
+                Text(meta.filename, style = MaterialTheme.typography.titleMedium)
+                val thumb = meta.thumbnails.maxByOrNull { it.width }
+                if (thumb != null) {
+                    val bitmap by produceState<Bitmap?>(null, thumb.relativePath) {
+                        value = withContext(Dispatchers.IO) {
+                            try {
+                                BitmapFactory.decodeStream(URL(vm.thumbnailUrl(thumb.relativePath)).openStream())
+                            } catch (e: Exception) { null }
+                        }
+                    }
+                    bitmap?.let {
+                        Image(it.asImageBitmap(), contentDescription = "Превью модели",
+                            modifier = Modifier.fillMaxWidth().height(170.dp).padding(vertical = 8.dp))
+                    } ?: Text("Превью недоступно", style = MaterialTheme.typography.bodySmall)
+                }
+                LabeledValue("Слайсер", "${meta.slicer} ${meta.slicerVersion}".trim())
+                LabeledValue("Слои", meta.layerCount.toString())
+                LabeledValue("Время", "${meta.estimatedTime.toInt() / 60} мин")
+                val filament = meta.filamentType.trim('[', ']', '"').split(',').firstOrNull()?.trim().orEmpty()
+                LabeledValue("Филамент", "$filament, ${meta.filamentTotal.toInt()} мм")
+                TextButton(onClick = { vm.closePreview() }, Modifier.align(Alignment.End)) { Text("Закрыть") }
+            }
+        }
+    }
+}
+
+private fun fileIcon(name: String): ImageVector = when {
+    name.endsWith(".3mf", true) -> Icons.Filled.Layers
+    name.endsWith(".gcode", true) -> Icons.Filled.Code
+    else -> Icons.Filled.Folder
 }
 
 private fun fileName(context: Context, uri: Uri): String {

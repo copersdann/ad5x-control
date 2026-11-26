@@ -59,6 +59,26 @@ data class GcodeFile(
     val slicer: String = "",
 )
 
+@Serializable
+data class FileThumbnail(
+    val width: Int = 0,
+    val height: Int = 0,
+    val size: Int = 0,
+    @SerialName("relative_path") val relativePath: String = "",
+)
+
+@Serializable
+data class FileMetadata(
+    val filename: String = "",
+    val slicer: String = "",
+    @SerialName("slicer_version") val slicerVersion: String = "",
+    @SerialName("estimated_time") val estimatedTime: Double = 0.0,
+    @SerialName("layer_count") val layerCount: Int = 0,
+    @SerialName("filament_type") val filamentType: String = "",
+    @SerialName("filament_total") val filamentTotal: Double = 0.0,
+    val thumbnails: List<FileThumbnail> = emptyList(),
+)
+
 data class AppSettings(
     val host: String = "192.168.1.183",
     val moonrakerPort: Int = 7125,

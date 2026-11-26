@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zmod.ad5x.control.AD5XApp
 import com.zmod.ad5x.control.data.AppSettings
+import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.GcodeFile
 import com.zmod.ad5x.control.data.OrcaDetail
 import com.zmod.ad5x.control.data.OrcaSlot
@@ -32,6 +33,7 @@ data class UiState(
     val spoolText: String = "—",
     val connected: Boolean = false,
     val activeSlot: Int = 2,
+    val previewFile: FileMetadata? = null,
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -110,6 +112,22 @@ class MainViewModel(application: Application) : ViewModel() {
         action("Загрузка $name → слот $slot") { c.files.upload(name, bytes, slot) }
     fun uploadMoonraker(name: String, bytes: ByteArray) =
         action("Загрузка $name в Moonraker") { c.files.uploadToMoonraker(name, bytes) }
+
+    fun openPreview(name: String) = viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(busy = true)
+        try {
+            val meta = withContext(Dispatchers.IO) { c.files.metadata(name) }
+            _uiState.value = _uiState.value.copy(previewFile = meta, busy = false)
+        } catch (e: Exception) {
+            _uiState.value = _uiState.value.copy(error = "Метаданные: ${e.message}", busy = false)
+        }
+    }
+
+    fun closePreview() {
+        _uiState.value = _uiState.value.copy(previewFile = null)
+    }
+
+    fun thumbnailUrl(path: String): String = c.thumbnailUrl(path)
 
     fun loadScale() = action("Опрос весов") {
         val text = c.aux.scale(c.settings.value.scaleBaseUrl)

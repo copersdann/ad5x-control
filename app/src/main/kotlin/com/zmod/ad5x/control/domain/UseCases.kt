@@ -22,6 +22,7 @@ class SendGcode(private val repo: PrinterRepository) {
 class ManageFiles(private val repo: PrinterRepository) {
     suspend fun upload(name: String, bytes: ByteArray, slot: Int) = repo.upload(name, bytes, slot)
     suspend fun uploadToMoonraker(name: String, bytes: ByteArray) = repo.uploadMoonraker(name, bytes)
+    suspend fun metadata(name: String) = repo.fileMetadata(name)
 }
 
 class ManageIfs(private val repo: PrinterRepository) {

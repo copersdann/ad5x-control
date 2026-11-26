@@ -127,6 +127,19 @@ class PrinterApi(
         }.sortedByDescending { it.modified }
     }
 
+    suspend fun fileMetadata(name: String): FileMetadata {
+        val url = moon("server/files/metadata").newBuilder()
+            .addQueryParameter("filename", name).build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val body = root["result"]?.toString() ?: "{}"
+        return json.decodeFromString(body)
+    }
+
+    fun thumbnailUrl(relativePath: String): String {
+        val encoded = relativePath.split('/').joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8") }
+        return "${moon("server/files/gcodes/$encoded")}"
+    }
+
     suspend fun console(script: String): String {
         val body = "{\"script\":${json.encodeToString(script)}}"
         return call(post(moon("printer/gcode/script"), body))
