@@ -103,6 +103,15 @@ flowchart LR
 
 ---
 
+## Тесты
+
+Локальные unit-тесты (`app/src/test`) покрывают парсинг ORCA_FF/Moonraker, загрузку ORCA_FF
+с `materialMappings`, метаданные файлов и обработку ошибок репозитория (включая подавление пустых ошибок).
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
 ## Сборка
 
 Требуется Android SDK 35/36 и JDK 17+ (например, JBR из Android Studio).

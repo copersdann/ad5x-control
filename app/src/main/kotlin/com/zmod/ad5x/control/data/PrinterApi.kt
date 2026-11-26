@@ -1,6 +1,6 @@
 package com.zmod.ad5x.control.data
 
-import android.util.Base64
+import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -281,7 +281,7 @@ class PrinterApi(
         val s = settings()
         val mapping = "[{\"toolId\":0,\"slotId\":$slotId,\"materialName\":\"PETG\"," +
             "\"toolMaterialColor\":\"#26A69A\",\"slotMaterialColor\":\"#26A69A\"}]"
-        val encoded = Base64.encodeToString(mapping.toByteArray(), Base64.NO_WRAP)
+        val encoded = Base64.getEncoder().encodeToString(mapping.toByteArray())
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("gcodeFile", name, bytes.toRequestBody("application/octet-stream".toMediaType()))
             .build()
