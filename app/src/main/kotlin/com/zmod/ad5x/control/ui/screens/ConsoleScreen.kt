@@ -3,6 +3,7 @@ package com.zmod.ad5x.control.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Terminal
@@ -64,6 +65,17 @@ fun ConsoleScreen(state: UiState, vm: MainViewModel) {
                 }
             }
         }
+    }
+
+    SectionCard(title = "История команд (${state.consoleHistory.size})") {
+        state.consoleHistory.take(10).forEach { command ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(command, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { vm.gcode(command) }) { Text("Повтор", style = MaterialTheme.typography.labelSmall) }
+            }
+        }
+        if (state.consoleHistory.isEmpty()) Text("Команд пока нет")
+        OutlinedButton(onClick = { vm.clearConsole() }) { Text("Очистить историю") }
     }
 
     SectionCard(title = "Последнее действие") {

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.zmod.ad5x.control.AD5XApp
+import com.zmod.ad5x.control.StatusWidgetProvider
 import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.HistoryResult
@@ -45,10 +46,12 @@ data class UiState(
     val system: SystemInfo? = null,
     val tempHistory: List<TempSample> = emptyList(),
     val updates: List<UpdateEntry> = emptyList(),
+    val consoleHistory: List<String> = emptyList(),
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
 class MainViewModel(application: Application) : ViewModel() {
+    private val app = application.applicationContext
     private val c = (application as AD5XApp).container
     private val _uiState = MutableStateFlow(UiState(settings = c.settings.value))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -84,6 +87,13 @@ class MainViewModel(application: Application) : ViewModel() {
             error = d.error,
             tempHistory = history,
         )
+        StatusWidgetProvider.update(
+            app,
+            status = d.orca?.status ?: d.printer.state,
+            file = d.orca?.printFileName ?: d.printer.filename,
+            progress = ((d.orca?.printProgress ?: d.printer.progress) * 100).toInt(),
+            temps = "${(d.orca?.rightTemp ?: d.printer.nozzle).toInt()}° / ${(d.orca?.platTemp ?: d.printer.bed).toInt()}°",
+        )
     }
 
     fun saveSettings(s: AppSettings) = viewModelScope.launch {
@@ -114,7 +124,16 @@ class MainViewModel(application: Application) : ViewModel() {
     fun pause() = action("Пауза") { c.control.pause() }
     fun resume() = action("Продолжение") { c.control.resume() }
     fun cancel() = action("Отмена печати") { c.control.cancel() }
-    fun gcode(script: String) = action("Команда: $script") { c.gcode(script) }
+    fun gcode(script: String) {
+        _uiState.value = _uiState.value.copy(
+            consoleHistory = (listOf(script) + _uiState.value.consoleHistory).take(30)
+        )
+        action("Команда: $script") { c.gcode(script) }
+    }
+
+    fun clearConsole() {
+        _uiState.value = _uiState.value.copy(consoleHistory = emptyList())
+    }
     fun setExtruderSlot(slot: Int) {
         _uiState.value = _uiState.value.copy(activeSlot = slot)
         action("T0 → слот $slot") { c.ifs.setExtruderSlot(slot) }

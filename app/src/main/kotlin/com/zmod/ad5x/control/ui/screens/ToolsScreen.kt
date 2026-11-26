@@ -44,6 +44,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
     var macroQuery by remember { mutableStateOf("") }
     var dangerousMacro by remember { mutableStateOf<String?>(null) }
     var updateTarget by remember { mutableStateOf<String?>(null) }
+    var repeatFile by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         vm.loadHistory()
@@ -178,9 +179,20 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
                 }
                 LabeledValue("Время", "${(job.printDuration / 60).toInt()} мин · ${job.filamentUsed.toInt()} мм")
                 LabeledValue("Дата", formatDate(job.startTime))
+                OutlinedButton(onClick = { repeatFile = job.filename }) { Text("Повторить печать") }
             }
         }
         OutlinedButton(onClick = { vm.loadHistory() }) { Text("Обновить историю") }
+    }
+
+    repeatFile?.let { name ->
+        ConfirmDialog(
+            title = "Повторить печать?",
+            message = "Файл $name будет запущен заново. Убедитесь, что стол свободен.",
+            confirmLabel = "Старт",
+            onConfirm = { BiometricGate.authenticate(context) { vm.startFile(name) } },
+            onDismiss = { repeatFile = null },
+        )
     }
 
     updateTarget?.let { name ->
