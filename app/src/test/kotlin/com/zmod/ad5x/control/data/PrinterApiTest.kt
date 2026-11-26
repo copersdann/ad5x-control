@@ -1,6 +1,8 @@
 package com.zmod.ad5x.control.data
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -95,6 +97,18 @@ class PrinterApiTest {
         val decoded = String(Base64.getDecoder().decode(encoded))
         assertTrue(decoded.contains("\"slotId\":3"))
         assertTrue(decoded.contains("\"toolId\":0"))
+    }
+
+    @Test
+    fun parseStatusDeltaMergesWithCurrentState() {
+        val delta = Json.parseToJsonElement(
+            """{"print_stats":{"state":"printing","filename":"cube.gcode"},"extruder":{"temperature":255.0}}"""
+        ).jsonObject
+        val merged = api.parseStatus(delta, PrinterState(state = "ready", nozzle = 20.0, bed = 30.0))
+        assertEquals("printing", merged.state)
+        assertEquals("cube.gcode", merged.filename)
+        assertEquals(255.0, merged.nozzle, 0.001)
+        assertEquals(30.0, merged.bed, 0.001)
     }
 
     @Test

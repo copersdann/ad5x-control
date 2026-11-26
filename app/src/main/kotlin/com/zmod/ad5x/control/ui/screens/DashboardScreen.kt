@@ -84,7 +84,10 @@ private fun StatusCard(state: UiState) {
     }
     SectionCard(title = "Принтер ${state.settings.printerAlias}", icon = AppScreen.Dashboard.icon) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            StatusPill(status.uppercase(), statusColor)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatusPill(status.uppercase(), statusColor)
+                StatusPill(if (state.wsConnected) "WS" else "HTTP", if (state.wsConnected) Color(0xFF2E7D32) else Color(0xFF9E9E9E))
+            }
             Text("${(progress * 100).toInt()}%", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))

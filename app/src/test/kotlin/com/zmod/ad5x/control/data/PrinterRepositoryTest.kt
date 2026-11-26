@@ -58,6 +58,21 @@ class PrinterRepositoryTest {
     }
 
     @Test
+    fun dashboardSkipsMoonWhenWebsocketActive() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"detail":{"status":"printing","printFileName":"a.gcode"}}"""))
+        val data = repository.dashboard(
+            previousFiles = emptyList(),
+            includeFiles = false,
+            includeMoon = false,
+            previousState = PrinterState(state = "ready", nozzle = 42.0),
+        )
+        assertEquals(1, server.requestCount)
+        assertEquals("ready", data.printer.state)
+        assertEquals(42.0, data.printer.nozzle, 0.001)
+        assertEquals("printing", data.orca?.status)
+    }
+
+    @Test
     fun dashboardCollectsEndpointErrors() = runBlocking {
         repeat(3) { server.enqueue(MockResponse().setResponseCode(500).setBody("boom")) }
         val data = repository.dashboard(emptyList())

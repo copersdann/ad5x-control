@@ -1,8 +1,11 @@
 package com.zmod.ad5x.control.di
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
 import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.PreferencesStore
+import com.zmod.ad5x.control.data.PrinterState
+import com.zmod.ad5x.control.data.PrinterWebSocket
 import com.zmod.ad5x.control.data.PrinterApi
 import com.zmod.ad5x.control.data.PrinterRepository
 import com.zmod.ad5x.control.domain.ControlPrint
@@ -56,5 +59,12 @@ class AppContainer(context: Context) {
     }
 
     fun cameraUrl(): String = api.cameraUrl()
+
+    fun webSocket(
+        scope: CoroutineScope,
+        currentState: () -> PrinterState,
+        onStatus: (PrinterState) -> Unit,
+        onConnection: (Boolean) -> Unit,
+    ) = PrinterWebSocket({ settings.value }, api, scope, currentState, onStatus, onConnection)
     fun thumbnailUrl(path: String): String = api.thumbnailUrl(path)
 }

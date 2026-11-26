@@ -2,12 +2,19 @@ package com.zmod.ad5x.control.data
 
 /** Repository layer: UI never talks to the network client directly. */
 class PrinterRepository(private val api: PrinterApi) {
-    suspend fun dashboard(previousFiles: List<GcodeFile> = emptyList(), includeFiles: Boolean = true): DashboardData {
-        var state = PrinterState()
+    suspend fun dashboard(
+        previousFiles: List<GcodeFile> = emptyList(),
+        includeFiles: Boolean = true,
+        includeMoon: Boolean = true,
+        previousState: PrinterState = PrinterState(),
+    ): DashboardData {
+        var state = previousState
         var detail: OrcaDetail? = null
         var files = previousFiles
         val errors = mutableListOf<String>()
-        try { state = api.moonState() } catch (e: Exception) { errors += "Moonraker: ${e.message}" }
+        if (includeMoon) {
+            try { state = api.moonState() } catch (e: Exception) { errors += "Moonraker: ${e.message}" }
+        }
         try { detail = api.orcaDetail() } catch (e: Exception) { errors += "ORCA_FF: ${e.message}" }
         if (includeFiles) {
             try { files = api.listFiles() } catch (e: Exception) { errors += "files: ${e.message}" }

@@ -52,6 +52,7 @@ data class UiState(
     val sensors: SensorState? = null,
     val logText: String = "",
     val meshProfiles: List<String> = emptyList(),
+    val wsConnected: Boolean = false,
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -60,6 +61,7 @@ class MainViewModel(application: Application) : ViewModel() {
     private val c = (application as AD5XApp).container
     private val _uiState = MutableStateFlow(UiState(settings = c.settings.value))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+    private var ws: com.zmod.ad5x.control.data.PrinterWebSocket? = null
 
     init {
         viewModelScope.launch {
@@ -67,10 +69,43 @@ class MainViewModel(application: Application) : ViewModel() {
         }
         viewModelScope.launch {
             while (isActive) {
-                if (c.settings.value.autoRefresh) doRefresh(includeFiles = false)
+                if (c.settings.value.autoRefresh) {
+                    doRefresh(
+                        includeFiles = false,
+                        includeMoon = !_uiState.value.wsConnected,
+                    )
+                }
                 delay(c.settings.value.pollSeconds * 1000L)
             }
         }
+        ws = c.webSocket(
+            scope = viewModelScope,
+            currentState = { _uiState.value.printer },
+            onStatus = { state -> onWebSocketStatus(state) },
+            onConnection = { connected ->
+                _uiState.value = _uiState.value.copy(wsConnected = connected)
+            },
+        )
+        ws?.connect()
+    }
+
+    private fun onWebSocketStatus(state: com.zmod.ad5x.control.data.PrinterState) {
+        val sample = TempSample(System.currentTimeMillis(), state.nozzle, state.bed)
+        val history = (_uiState.value.tempHistory + sample).takeLast(60)
+        _uiState.value = _uiState.value.copy(printer = state, tempHistory = history)
+        com.zmod.ad5x.control.StatusWidgetProvider.update(
+            app,
+            status = state.state,
+            file = _uiState.value.orca?.printFileName ?: state.filename,
+            progress = (state.progress * 100).toInt(),
+            temps = "${state.nozzle.toInt()}° / ${state.bed.toInt()}°",
+            mode = c.settings.value.widgetMode,
+        )
+    }
+
+    override fun onCleared() {
+        ws?.disconnect()
+        super.onCleared()
     }
 
     fun refresh() = viewModelScope.launch { doRefresh(includeFiles = true) }
@@ -80,9 +115,16 @@ class MainViewModel(application: Application) : ViewModel() {
         _uiState.value = _uiState.value.copy(files = list)
     }
 
-    private suspend fun doRefresh(includeFiles: Boolean) {
+    private suspend fun doRefresh(includeFiles: Boolean, includeMoon: Boolean = true) {
         _uiState.value = _uiState.value.copy(loading = true)
-        val d = withContext(Dispatchers.IO) { c.dashboard(_uiState.value.files, includeFiles) }
+        val d = withContext(Dispatchers.IO) {
+            c.dashboard(
+                previousFiles = _uiState.value.files,
+                includeFiles = includeFiles,
+                includeMoon = includeMoon,
+                previousState = _uiState.value.printer,
+            )
+        }
         val sample = TempSample(
             time = System.currentTimeMillis(),
             nozzle = d.orca?.rightTemp ?: d.printer.nozzle,
@@ -112,6 +154,8 @@ class MainViewModel(application: Application) : ViewModel() {
     fun saveSettings(s: AppSettings) = viewModelScope.launch {
         c.saveSettings(s)
         _uiState.value = _uiState.value.copy(lastAction = "Настройки сохранены")
+        ws?.disconnect()
+        ws?.connect()
         refresh()
     }
 

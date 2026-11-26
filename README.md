@@ -72,6 +72,8 @@
 > возвращают 404 — в приложении они показаны как недоступные, а не эмулируются.
 
 ### Android-интеграция
+- **Real-time статус** через Moonraker WebSocket (`notify_status_update`) с exponential backoff; HTTP-опрос ORCA_FF остаётся fallback. Индикатор `WS`/`HTTP` на дашборде.
+- **CI**: `.github/workflows/android.yml` — тесты и сборка APK на push, артефакт APK + отчёт тестов.
 - Адаптивный UI: NavigationBar на телефоне, NavigationRail на планшете.
 - Темы system/light/dark + **динамические цвета Android 12+** (Monet).
 - App shortcuts (Статус / IFS / Файлы / Инструменты), Quick Settings tile, BootReceiver,

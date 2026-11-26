@@ -194,25 +194,35 @@ class PrinterApi(
         val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
         val status = root["result"]?.jsonObject?.get("status")?.jsonObject
             ?: return PrinterState(state = "error")
+        return parseStatus(status)
+    }
+
+    /** Shared parser for HTTP object queries and WebSocket status deltas. */
+    fun parseStatus(status: JsonObject, base: PrinterState = PrinterState()): PrinterState {
         val ps = status["print_stats"]?.jsonObject
         val sd = status["virtual_sdcard"]?.jsonObject
         val ext = status["extruder"]?.jsonObject
         val bed = status["heater_bed"]?.jsonObject
         val th = status["toolhead"]?.jsonObject
-        fun num(obj: JsonObject?, key: String): Double = obj?.get(key)?.jsonPrimitive?.doubleOrNull ?: 0.0
-        return PrinterState(
-            state = ps?.get("state")?.jsonPrimitive?.content ?: "unknown",
-            filename = ps?.get("filename")?.jsonPrimitive?.content ?: "",
-            message = ps?.get("message")?.jsonPrimitive?.content ?: "",
-            nozzle = num(ext, "temperature"),
-            nozzleTarget = num(ext, "target"),
-            bed = num(bed, "temperature"),
-            bedTarget = num(bed, "target"),
-            progress = num(sd, "progress"),
-            filamentUsed = num(ps, "filament_used"),
-            layer = ps?.get("info")?.jsonObject?.get("current_layer")?.jsonPrimitive?.intOrNull ?: 0,
-            totalLayer = ps?.get("info")?.jsonObject?.get("total_layer")?.jsonPrimitive?.intOrNull ?: 0,
-            extruder = th?.get("extruder")?.jsonPrimitive?.content ?: "extruder",
+        fun str(obj: JsonObject?, key: String, fallback: String): String =
+            obj?.get(key)?.jsonPrimitive?.content ?: fallback
+        fun num(obj: JsonObject?, key: String, fallback: Double): Double =
+            obj?.get(key)?.jsonPrimitive?.doubleOrNull ?: fallback
+        fun int(obj: JsonObject?, key: String, fallback: Int): Int =
+            obj?.get(key)?.jsonPrimitive?.intOrNull ?: fallback
+        return base.copy(
+            state = str(ps, "state", base.state),
+            filename = str(ps, "filename", base.filename),
+            message = str(ps, "message", base.message),
+            nozzle = num(ext, "temperature", base.nozzle),
+            nozzleTarget = num(ext, "target", base.nozzleTarget),
+            bed = num(bed, "temperature", base.bed),
+            bedTarget = num(bed, "target", base.bedTarget),
+            progress = num(sd, "progress", base.progress),
+            filamentUsed = num(ps, "filament_used", base.filamentUsed),
+            layer = int(ps?.get("info")?.jsonObject, "current_layer", base.layer),
+            totalLayer = int(ps?.get("info")?.jsonObject, "total_layer", base.totalLayer),
+            extruder = str(th, "extruder", base.extruder),
         )
     }
 
