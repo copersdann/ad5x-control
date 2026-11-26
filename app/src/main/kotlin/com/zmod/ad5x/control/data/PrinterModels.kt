@@ -1,0 +1,75 @@
+package com.zmod.ad5x.control.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class OrcaSlot(
+    val slotId: Int = 0,
+    val hasFilament: Boolean = false,
+    val materialName: String? = null,
+    val materialColor: String? = null,
+)
+
+@Serializable
+data class MatlStationInfo(
+    val slotInfos: List<OrcaSlot> = emptyList(),
+)
+
+@Serializable
+data class OrcaDetail(
+    val name: String? = null,
+    val ipAddr: String? = null,
+    val status: String? = null,
+    val printFileName: String? = null,
+    val printProgress: Double? = null,
+    val printLayer: Int? = null,
+    val targetPrintLayer: Int? = null,
+    val rightTemp: Double? = null,
+    val rightTargetTemp: Double? = null,
+    val platTemp: Double? = null,
+    val platTargetTemp: Double? = null,
+    @SerialName("errorCode") val errorCode: String? = null,
+    val matlStationInfo: MatlStationInfo? = null,
+)
+
+@Serializable
+data class OrcaDetailResponse(val detail: OrcaDetail? = null)
+
+/** Normalized state shown in the UI, gathered from Moonraker + ORCA_FF. */
+data class PrinterState(
+    val state: String = "unknown",
+    val filename: String = "",
+    val message: String = "",
+    val nozzle: Double = 0.0,
+    val nozzleTarget: Double = 0.0,
+    val bed: Double = 0.0,
+    val bedTarget: Double = 0.0,
+    val progress: Double = 0.0,
+    val filamentUsed: Double = 0.0,
+    val layer: Int = 0,
+    val totalLayer: Int = 0,
+    val extruder: String = "extruder",
+)
+
+data class GcodeFile(
+    val name: String,
+    val size: Long = 0,
+    val modified: Double = 0.0,
+    val slicer: String = "",
+)
+
+data class AppSettings(
+    val host: String = "192.168.1.183",
+    val moonrakerPort: Int = 7125,
+    val orcaPort: Int = 8898,
+    val cameraPort: Int = 8080,
+    val serial: String = "zmod",
+    val apiKey: String = "zmod",
+    val pollSeconds: Int = 5,
+    val scaleBaseUrl: String = "http://192.168.1.50",
+    val spoolmanBaseUrl: String = "http://192.168.1.183:8765",
+    val theme: String = "system",
+    val notifyOnFinish: Boolean = true,
+    val monitorService: Boolean = false,
+)

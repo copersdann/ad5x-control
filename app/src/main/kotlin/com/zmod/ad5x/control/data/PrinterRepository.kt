@@ -1,0 +1,38 @@
+package com.zmod.ad5x.control.data
+
+/** Repository layer: UI never talks to the network client directly. */
+class PrinterRepository(private val api: PrinterApi) {
+    suspend fun dashboard(previousFiles: List<GcodeFile> = emptyList()): DashboardData {
+        var state = PrinterState()
+        var detail: OrcaDetail? = null
+        var files = previousFiles
+        val errors = mutableListOf<String>()
+        try { state = api.moonState() } catch (e: Exception) { errors += "Moonraker: ${e.message}" }
+        try { detail = api.orcaDetail() } catch (e: Exception) { errors += "ORCA_FF: ${e.message}" }
+        try { files = api.listFiles() } catch (e: Exception) { errors += "files: ${e.message}" }
+        return DashboardData(state, detail, files, errors.joinToString(" · ").trim())
+    }
+
+    suspend fun pause() = api.job("pause")
+    suspend fun resume() = api.job("resume")
+    suspend fun cancel() = api.job("cancel")
+    suspend fun start(name: String) = api.startFile(name)
+    suspend fun console(script: String) = api.console(script)
+    suspend fun upload(name: String, bytes: ByteArray, slot: Int) = api.uploadOrca(name, bytes, slot, true)
+    suspend fun uploadMoonraker(name: String, bytes: ByteArray) = api.uploadMoonraker(name, bytes)
+    suspend fun setExtruderSlot(slot: Int) = api.setExtruderSlot(slot)
+    suspend fun loadSlot(slot: Int) = api.loadSlot(slot)
+    suspend fun changeColor(slot: Int, type: String, hex: String) = api.changeColor(slot, type, hex)
+    suspend fun resetColors() = api.resetColors()
+    suspend fun tare() = api.tare()
+    suspend fun scaleWeights(baseUrl: String): String = api.getText("$baseUrl/weight")
+    suspend fun spoolmanSpools(baseUrl: String): String = api.getText("$baseUrl/api/v1/spool")
+    fun cameraUrl() = api.cameraUrl()
+}
+
+data class DashboardData(
+    val printer: PrinterState,
+    val orca: OrcaDetail?,
+    val files: List<GcodeFile>,
+    val error: String?,
+)

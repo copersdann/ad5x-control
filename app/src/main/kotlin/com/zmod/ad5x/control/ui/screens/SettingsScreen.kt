@@ -1,0 +1,112 @@
+package com.zmod.ad5x.control.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.zmod.ad5x.control.startMonitor
+import com.zmod.ad5x.control.stopMonitor
+import com.zmod.ad5x.control.data.AppSettings
+import com.zmod.ad5x.control.ui.components.LabeledValue
+import com.zmod.ad5x.control.ui.components.SectionCard
+import com.zmod.ad5x.control.ui.main.MainViewModel
+import com.zmod.ad5x.control.ui.main.UiState
+
+@Composable
+fun SettingsScreen(state: UiState, vm: MainViewModel) {
+    val context = LocalContext.current
+    val s = state.settings
+    var host by remember(s.host) { mutableStateOf(s.host) }
+    var moon by remember(s.moonrakerPort) { mutableStateOf(s.moonrakerPort.toString()) }
+    var orca by remember(s.orcaPort) { mutableStateOf(s.orcaPort.toString()) }
+    var cam by remember(s.cameraPort) { mutableStateOf(s.cameraPort.toString()) }
+    var poll by remember(s.pollSeconds) { mutableStateOf(s.pollSeconds.toString()) }
+    var notify by remember(s.notifyOnFinish) { mutableStateOf(s.notifyOnFinish) }
+    var monitor by remember(s.monitorService) { mutableStateOf(s.monitorService) }
+    var scale by remember(s.scaleBaseUrl) { mutableStateOf(s.scaleBaseUrl) }
+    var spoolman by remember(s.spoolmanBaseUrl) { mutableStateOf(s.spoolmanBaseUrl) }
+    var serial by remember(s.serial) { mutableStateOf(s.serial) }
+    var apiKey by remember(s.apiKey) { mutableStateOf(s.apiKey) }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    SectionCard(title = "Подключение", icon = Icons.Filled.Settings) {
+        OutlinedTextField(host, { host = it }, label = { Text("IP принтера") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(moon, { moon = it }, label = { Text("Moonraker") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(orca, { orca = it }, label = { Text("ORCA_FF") }, singleLine = true, modifier = Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(cam, { cam = it }, label = { Text("Камера") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(poll, { poll = it }, label = { Text("Опрос, с") }, singleLine = true, modifier = Modifier.weight(1f))
+        }
+    }
+
+    SectionCard(title = "ORCA_FF идентификация") {
+        OutlinedTextField(serial, { serial = it }, label = { Text("Serial number") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(apiKey, { apiKey = it }, label = { Text("API key / check code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    }
+
+    SectionCard(title = "Интеграции") {
+        OutlinedTextField(scale, { scale = it }, label = { Text("Весы ESP32 base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(spoolman, { spoolman = it }, label = { Text("Spoolman base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    }
+
+    SectionCard(title = "Тема и уведомления") {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            listOf("system", "light", "dark").forEach { t ->
+                Button(onClick = { vm.setTheme(t) }, Modifier.weight(1f)) { Text(t) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Уведомлять о завершении", Modifier.weight(1f))
+            Switch(checked = notify, onCheckedChange = { notify = it })
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Фоновая служба мониторинга", Modifier.weight(1f))
+            Switch(checked = monitor, onCheckedChange = { monitor = it })
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            androidx.compose.material3.OutlinedButton(onClick = { permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                Text("Разрешить уведомления")
+            }
+        }
+    }
+
+    Button(onClick = {
+        vm.saveSettings(AppSettings(
+            host = host.trim(), moonrakerPort = moon.toIntOrNull() ?: 7125,
+            orcaPort = orca.toIntOrNull() ?: 8898, cameraPort = cam.toIntOrNull() ?: 8080,
+            serial = serial.trim(), apiKey = apiKey.trim(), pollSeconds = poll.toIntOrNull() ?: 5,
+            scaleBaseUrl = scale.trim(), spoolmanBaseUrl = spoolman.trim(),
+            theme = s.theme, notifyOnFinish = notify, monitorService = monitor,
+        ))
+        if (monitor) startMonitor(context) else stopMonitor(context)
+    }, Modifier.fillMaxWidth()) { Text("Сохранить") }
+
+    SectionCard(title = "Текущее состояние") {
+        LabeledValue("Хост", "${s.host}:${s.moonrakerPort}")
+        LabeledValue("ORCA_FF", ":${s.orcaPort}")
+        LabeledValue("Тема", s.theme)
+        LabeledValue("Служба", if (s.monitorService) "включена" else "выключена")
+        Text("Cleartext HTTP разрешён для локальной сети принтера.", style = MaterialTheme.typography.bodySmall)
+    }
+}

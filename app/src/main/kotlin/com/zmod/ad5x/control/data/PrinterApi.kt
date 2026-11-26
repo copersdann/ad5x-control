@@ -1,0 +1,187 @@
+package com.zmod.ad5x.control.data
+
+import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
+
+/** All network I/O for AD5X: Moonraker REST + Z-Mod ORCA_FF local API. */
+class PrinterApi(
+    private val settings: () -> AppSettings,
+) {
+    private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private fun moon(path: String): HttpUrl = HttpUrl.Builder()
+        .scheme("http").host(settings().host).port(settings().moonrakerPort)
+        .addPathSegments(path.trimStart('/')).build()
+
+    private fun orca(path: String): HttpUrl = HttpUrl.Builder()
+        .scheme("http").host(settings().host).port(settings().orcaPort)
+        .addPathSegments(path.trimStart('/')).build()
+
+    fun cameraUrl(): String = "http://${settings().host}:${settings().cameraPort}/?action=stream"
+
+    /** Generic GET for auxiliary services (ESP32 scale, Spoolman). */
+    suspend fun getText(url: String): String = call(Request.Builder().url(url).build())
+
+    private suspend fun call(request: Request): String = withContext(Dispatchers.IO) {
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw RuntimeException("HTTP ${response.code}: ${body.take(240)}")
+            body
+        }
+    }
+
+    private fun post(url: HttpUrl, bodyText: String): Request = Request.Builder()
+        .url(url)
+        .post(bodyText.toRequestBody("application/json".toMediaType()))
+        .build()
+
+    /** ORCA_FF emulates the native screen; Moonraker print_stats does not see these prints. */
+    suspend fun orcaDetail(): OrcaDetail {
+        val s = settings()
+        val body = "{\"serialNumber\":\"${s.serial}\",\"checkCode\":\"${s.apiKey}\"}"
+        val request = Request.Builder().url(orca("detail"))
+            .header("Content-Type", "application/json")
+            .header("serialNumber", s.serial)
+            .header("checkCode", s.apiKey)
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .build()
+        return json.decodeFromString<OrcaDetailResponse>(call(request)).detail
+            ?: throw RuntimeException("Empty ORCA_FF response")
+    }
+
+    suspend fun moonState(): PrinterState {
+        val url = moon("printer/objects/query").newBuilder()
+            .addQueryParameter("print_stats", "")
+            .addQueryParameter("virtual_sdcard", "")
+            .addQueryParameter("extruder", "")
+            .addQueryParameter("heater_bed", "")
+            .addQueryParameter("toolhead", "")
+            .build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val status = root["result"]?.jsonObject?.get("status")?.jsonObject
+            ?: return PrinterState(state = "error")
+        val ps = status["print_stats"]?.jsonObject
+        val sd = status["virtual_sdcard"]?.jsonObject
+        val ext = status["extruder"]?.jsonObject
+        val bed = status["heater_bed"]?.jsonObject
+        val th = status["toolhead"]?.jsonObject
+        fun num(obj: JsonObject?, key: String): Double = obj?.get(key)?.jsonPrimitive?.doubleOrNull ?: 0.0
+        return PrinterState(
+            state = ps?.get("state")?.jsonPrimitive?.content ?: "unknown",
+            filename = ps?.get("filename")?.jsonPrimitive?.content ?: "",
+            message = ps?.get("message")?.jsonPrimitive?.content ?: "",
+            nozzle = num(ext, "temperature"),
+            nozzleTarget = num(ext, "target"),
+            bed = num(bed, "temperature"),
+            bedTarget = num(bed, "target"),
+            progress = num(sd, "progress"),
+            filamentUsed = num(ps, "filament_used"),
+            layer = ps?.get("info")?.jsonObject?.get("current_layer")?.jsonPrimitive?.intOrNull ?: 0,
+            totalLayer = ps?.get("info")?.jsonObject?.get("total_layer")?.jsonPrimitive?.intOrNull ?: 0,
+            extruder = th?.get("extruder")?.jsonPrimitive?.content ?: "extruder",
+        )
+    }
+
+    suspend fun listFiles(): List<GcodeFile> {
+        val url = moon("server/files/list").newBuilder().addQueryParameter("root", "gcodes").build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        // Moonraker returns either {"result":{... "files":[...]}} or {"result":[...]} depending
+        // on version; support both so the app never crashes on a differently-shaped reply.
+        val arr: JsonArray = when (val r = root["result"]) {
+            is JsonArray -> r
+            is JsonObject -> r["files"]?.jsonArray ?: JsonArray(emptyList())
+            else -> JsonArray(emptyList())
+        }
+        return arr.mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val name = (o["filename"] ?: o["path"])?.jsonPrimitive?.content ?: return@mapNotNull null
+            GcodeFile(
+                name = name,
+                size = o["size"]?.jsonPrimitive?.doubleOrNull?.toLong() ?: 0,
+                modified = o["modified"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+                slicer = o["slicer"]?.jsonPrimitive?.content ?: "",
+            )
+        }.sortedByDescending { it.modified }
+    }
+
+    suspend fun console(script: String): String {
+        val body = "{\"script\":${json.encodeToString(script)}}"
+        return call(post(moon("printer/gcode/script"), body))
+    }
+
+    suspend fun job(action: String): String {
+        require(action in setOf("pause", "resume", "cancel", "start"))
+        if (action == "start") throw IllegalArgumentException("Use startFile()")
+        return call(post(moon("printer/print/$action"), "{}"))
+    }
+
+    /** Start via Moonraker; mapping must be applied by Z-Mod/Orca before this call. */
+    suspend fun startFile(filename: String): String =
+        call(post(moon("printer/print/start"), "{\"filename\":${json.encodeToString(filename)}}"))
+
+    suspend fun uploadMoonraker(name: String, bytes: ByteArray): String {
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("root", "gcodes")
+            .addFormDataPart("file", name, bytes.toRequestBody("application/octet-stream".toMediaType()))
+            .build()
+        return call(Request.Builder().url(moon("server/files/upload")).post(body).build())
+    }
+
+    /**
+     * Exact OrcaSlicer FlashForge upload (ORCA_FF): multipart `gcodeFile` + mapping headers.
+     */
+    suspend fun uploadOrca(name: String, bytes: ByteArray, slotId: Int, printNow: Boolean): String {
+        val s = settings()
+        val mapping = "[{\"toolId\":0,\"slotId\":$slotId,\"materialName\":\"PETG\"," +
+            "\"toolMaterialColor\":\"#26A69A\",\"slotMaterialColor\":\"#26A69A\"}]"
+        val encoded = Base64.encodeToString(mapping.toByteArray(), Base64.NO_WRAP)
+        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("gcodeFile", name, bytes.toRequestBody("application/octet-stream".toMediaType()))
+            .build()
+        val request = Request.Builder().url(orca("uploadGcode"))
+            .header("serialNumber", s.serial)
+            .header("checkCode", s.apiKey)
+            .header("fileSize", bytes.size.toString())
+            .header("printNow", printNow.toString())
+            .header("levelingBeforePrint", "true")
+            .header("flowCalibration", "false")
+            .header("firstLayerInspection", "false")
+            .header("timeLapseVideo", "false")
+            .header("useMatlStation", "true")
+            .header("gcodeToolCnt", "1")
+            .header("materialMappings", encoded)
+            .post(body).build()
+        return call(request)
+    }
+
+    // ---- IFS helpers (Z-Mod macros) ----
+    suspend fun setExtruderSlot(slot: Int) = console("SET_EXTRUDER_SLOT SLOT=$slot")
+    suspend fun loadSlot(slot: Int) = console("IN_ZCOLOR SLOT=$slot NAPR=0")
+    suspend fun changeColor(slot: Int, type: String, hex: String) =
+        console("CHANGE_ZCOLOR SLOT=$slot TYPE=$type HEX=${hex.trimStart('#')}")
+    suspend fun resetColors() = console("RESET_ZCOLOR")
+    suspend fun tare() = console("LOAD_CELL_TARE")
+}

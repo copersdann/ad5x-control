@@ -1,0 +1,41 @@
+package com.zmod.ad5x.control.di
+
+import android.content.Context
+import com.zmod.ad5x.control.data.AppSettings
+import com.zmod.ad5x.control.data.PreferencesStore
+import com.zmod.ad5x.control.data.PrinterApi
+import com.zmod.ad5x.control.data.PrinterRepository
+import com.zmod.ad5x.control.domain.ControlPrint
+import com.zmod.ad5x.control.domain.GetAuxiliaryData
+import com.zmod.ad5x.control.domain.GetDashboard
+import com.zmod.ad5x.control.domain.ManageFiles
+import com.zmod.ad5x.control.domain.ManageIfs
+import com.zmod.ad5x.control.domain.SendGcode
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+
+/** Manual DI container — app-scoped, no heavy DI framework required. */
+class AppContainer(context: Context) {
+    private val prefs = PreferencesStore(context.applicationContext)
+
+    val settings: MutableStateFlow<AppSettings> = MutableStateFlow(runBlocking { prefs.current() })
+    val settingsFlow: StateFlow<AppSettings> = settings
+
+    private val api = PrinterApi { settings.value }
+    private val repository = PrinterRepository(api)
+
+    val dashboard = GetDashboard(repository)
+    val control = ControlPrint(repository)
+    val gcode = SendGcode(repository)
+    val files = ManageFiles(repository)
+    val ifs = ManageIfs(repository)
+    val aux = GetAuxiliaryData(repository)
+
+    suspend fun saveSettings(value: AppSettings) {
+        prefs.save(value)
+        settings.value = value
+    }
+
+    fun cameraUrl(): String = api.cameraUrl()
+}

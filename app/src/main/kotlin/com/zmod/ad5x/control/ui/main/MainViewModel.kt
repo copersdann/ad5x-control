@@ -1,0 +1,122 @@
+package com.zmod.ad5x.control.ui.main
+
+import android.app.Application
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.zmod.ad5x.control.AD5XApp
+import com.zmod.ad5x.control.data.AppSettings
+import com.zmod.ad5x.control.data.GcodeFile
+import com.zmod.ad5x.control.data.OrcaDetail
+import com.zmod.ad5x.control.data.OrcaSlot
+import com.zmod.ad5x.control.data.PrinterState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class UiState(
+    val settings: AppSettings = AppSettings(),
+    val printer: PrinterState = PrinterState(),
+    val orca: OrcaDetail? = null,
+    val slots: List<OrcaSlot> = emptyList(),
+    val files: List<GcodeFile> = emptyList(),
+    val loading: Boolean = false,
+    val busy: Boolean = false,
+    val error: String? = null,
+    val lastAction: String = "",
+    val scaleText: String = "—",
+    val spoolText: String = "—",
+    val connected: Boolean = false,
+    val activeSlot: Int = 2,
+)
+
+/** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
+class MainViewModel(application: Application) : ViewModel() {
+    private val c = (application as AD5XApp).container
+    private val _uiState = MutableStateFlow(UiState(settings = c.settings.value))
+    val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            c.settingsFlow.collect { s -> _uiState.value = _uiState.value.copy(settings = s) }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                refresh()
+                delay(c.settings.value.pollSeconds * 1000L)
+            }
+        }
+    }
+
+    fun refresh() = viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(loading = true)
+        val d = withContext(Dispatchers.IO) { c.dashboard(_uiState.value.files) }
+        _uiState.value = _uiState.value.copy(
+            printer = d.printer,
+            orca = d.orca,
+            slots = d.orca?.matlStationInfo?.slotInfos ?: emptyList(),
+            files = d.files,
+            loading = false,
+            connected = d.error == null,
+            error = d.error,
+        )
+    }
+
+    fun saveSettings(s: AppSettings) = viewModelScope.launch {
+        c.saveSettings(s)
+        _uiState.value = _uiState.value.copy(lastAction = "Настройки сохранены")
+        refresh()
+    }
+
+    fun setTheme(theme: String) = viewModelScope.launch {
+        val s = c.settings.value.copy(theme = theme)
+        c.saveSettings(s)
+        _uiState.value = _uiState.value.copy(lastAction = "Тема: $theme")
+    }
+
+    private fun action(text: String, block: suspend () -> Unit) = viewModelScope.launch {
+        _uiState.value = _uiState.value.copy(busy = true, error = null, lastAction = text)
+        try {
+            withContext(Dispatchers.IO) { block() }
+            _uiState.value = _uiState.value.copy(lastAction = text)
+        } catch (e: Exception) {
+            _uiState.value = _uiState.value.copy(error = "$text: ${e.message}")
+        } finally {
+            _uiState.value = _uiState.value.copy(busy = false)
+            refresh()
+        }
+    }
+
+    fun pause() = action("Пауза") { c.control.pause() }
+    fun resume() = action("Продолжение") { c.control.resume() }
+    fun cancel() = action("Отмена печати") { c.control.cancel() }
+    fun gcode(script: String) = action("Команда: $script") { c.gcode(script) }
+    fun setExtruderSlot(slot: Int) {
+        _uiState.value = _uiState.value.copy(activeSlot = slot)
+        action("T0 → слот $slot") { c.ifs.setExtruderSlot(slot) }
+    }
+    fun loadSlot(slot: Int) = action("Заправка слота $slot") { c.ifs.loadSlot(slot) }
+    fun unloadSlot(slot: Int) = action("Выгрузка слота $slot") { c.gcode("UNLOAD_FILAMENT") }
+    fun changeColor(slot: Int, type: String, hex: String) =
+        action("Слот $slot: $type #$hex") { c.ifs.changeColor(slot, type, hex) }
+    fun resetColors() = action("Сброс цветов") { c.ifs.resetColors() }
+    fun tare() = action("Тарировка весов") { c.ifs.tare() }
+    fun startFile(name: String) = action("Старт: $name") { c.control.start(name) }
+    fun uploadOrca(name: String, bytes: ByteArray, slot: Int) =
+        action("Загрузка $name → слот $slot") { c.files.upload(name, bytes, slot) }
+    fun uploadMoonraker(name: String, bytes: ByteArray) =
+        action("Загрузка $name в Moonraker") { c.files.uploadToMoonraker(name, bytes) }
+
+    fun loadScale() = action("Опрос весов") {
+        val text = c.aux.scale(c.settings.value.scaleBaseUrl)
+        _uiState.value = _uiState.value.copy(scaleText = text.take(500))
+    }
+    fun loadSpoolman() = action("Опрос Spoolman") {
+        val text = c.aux.spoolman(c.settings.value.spoolmanBaseUrl)
+        _uiState.value = _uiState.value.copy(spoolText = text.take(500))
+    }
+}
