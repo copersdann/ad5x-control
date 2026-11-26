@@ -9,6 +9,7 @@ import com.zmod.ad5x.control.domain.ControlPrint
 import com.zmod.ad5x.control.domain.GetAuxiliaryData
 import com.zmod.ad5x.control.domain.GetBedMesh
 import com.zmod.ad5x.control.domain.GetDashboard
+import com.zmod.ad5x.control.domain.GetFiles
 import com.zmod.ad5x.control.domain.GetHistory
 import com.zmod.ad5x.control.domain.GetMacros
 import com.zmod.ad5x.control.domain.ManageFiles
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
     private val repository = PrinterRepository(api)
 
     val dashboard = GetDashboard(repository)
+    val filesList = GetFiles(repository)
     val control = ControlPrint(repository)
     val gcode = SendGcode(repository)
     val files = ManageFiles(repository)

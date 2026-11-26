@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -66,6 +67,7 @@ private enum class Sort { DATE, NAME, SIZE }
 @Composable
 fun FilesScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { vm.loadFiles() }
     var slot by remember { mutableStateOf("2") }
     var mode by remember { mutableStateOf("orca") }
     var query by remember { mutableStateOf("") }
@@ -150,7 +152,7 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
                         style = MaterialTheme.typography.labelSmall)
                 })
             }
-            OutlinedButton(onClick = { vm.refresh() }) { Text("Обновить", style = MaterialTheme.typography.labelSmall) }
+            OutlinedButton(onClick = { vm.loadFiles() }) { Text("Обновить", style = MaterialTheme.typography.labelSmall) }
         }
         visible.forEach { f ->
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {

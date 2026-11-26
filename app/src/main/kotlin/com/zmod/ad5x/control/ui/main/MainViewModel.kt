@@ -62,15 +62,22 @@ class MainViewModel(application: Application) : ViewModel() {
         }
         viewModelScope.launch {
             while (isActive) {
-                refresh()
+                doRefresh(includeFiles = false)
                 delay(c.settings.value.pollSeconds * 1000L)
             }
         }
     }
 
-    fun refresh() = viewModelScope.launch {
+    fun refresh() = viewModelScope.launch { doRefresh(includeFiles = true) }
+
+    fun loadFiles() = action("Файлы обновлены") {
+        val list = withContext(Dispatchers.IO) { c.filesList() }
+        _uiState.value = _uiState.value.copy(files = list)
+    }
+
+    private suspend fun doRefresh(includeFiles: Boolean) {
         _uiState.value = _uiState.value.copy(loading = true)
-        val d = withContext(Dispatchers.IO) { c.dashboard(_uiState.value.files) }
+        val d = withContext(Dispatchers.IO) { c.dashboard(_uiState.value.files, includeFiles) }
         val sample = TempSample(
             time = System.currentTimeMillis(),
             nozzle = d.orca?.rightTemp ?: d.printer.nozzle,

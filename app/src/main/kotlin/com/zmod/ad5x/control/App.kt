@@ -68,8 +68,17 @@ fun AppRoot() {
     var screen by remember { mutableStateOf(AppScreen.Dashboard) }
     val snackbar = remember { SnackbarHostState() }
 
+    var lastShownError by remember { mutableStateOf<String?>(null) }
+    var lastShownAt by remember { mutableStateOf(0L) }
     LaunchedEffect(state.error) {
-        state.error?.takeIf { it.isNotBlank() }?.let { snackbar.showSnackbar(it) }
+        val error = state.error?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        // Polling may fail every 5 s while the printer is offline — show once, then at most 1/min.
+        if (error != lastShownError || now - lastShownAt > 60_000L) {
+            snackbar.showSnackbar(error)
+            lastShownError = error
+            lastShownAt = now
+        }
     }
 
     val navRequest by NavRequest.target.collectAsStateWithLifecycle()

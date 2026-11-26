@@ -2,14 +2,16 @@ package com.zmod.ad5x.control.data
 
 /** Repository layer: UI never talks to the network client directly. */
 class PrinterRepository(private val api: PrinterApi) {
-    suspend fun dashboard(previousFiles: List<GcodeFile> = emptyList()): DashboardData {
+    suspend fun dashboard(previousFiles: List<GcodeFile> = emptyList(), includeFiles: Boolean = true): DashboardData {
         var state = PrinterState()
         var detail: OrcaDetail? = null
         var files = previousFiles
         val errors = mutableListOf<String>()
         try { state = api.moonState() } catch (e: Exception) { errors += "Moonraker: ${e.message}" }
         try { detail = api.orcaDetail() } catch (e: Exception) { errors += "ORCA_FF: ${e.message}" }
-        try { files = api.listFiles() } catch (e: Exception) { errors += "files: ${e.message}" }
+        if (includeFiles) {
+            try { files = api.listFiles() } catch (e: Exception) { errors += "files: ${e.message}" }
+        }
         return DashboardData(state, detail, files, errors.joinToString(" · ").trim().ifBlank { null })
     }
 
@@ -25,6 +27,7 @@ class PrinterRepository(private val api: PrinterApi) {
     suspend fun macros() = api.macros()
     suspend fun bedMesh() = api.bedMesh()
     suspend fun fileMetadata(name: String) = api.fileMetadata(name)
+    suspend fun listFiles() = api.listFiles()
     fun thumbnailUrl(path: String) = api.thumbnailUrl(path)
     suspend fun upload(name: String, bytes: ByteArray, slot: Int) = api.uploadOrca(name, bytes, slot, true)
     suspend fun uploadMoonraker(name: String, bytes: ByteArray) = api.uploadMoonraker(name, bytes)

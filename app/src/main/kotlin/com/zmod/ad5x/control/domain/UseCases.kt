@@ -5,7 +5,12 @@ import com.zmod.ad5x.control.data.PrinterRepository
 
 /** Domain layer: each user action is a separate, testable use case. */
 class GetDashboard(private val repo: PrinterRepository) {
-    suspend operator fun invoke(previousFiles: List<GcodeFile> = emptyList()) = repo.dashboard(previousFiles)
+    suspend operator fun invoke(previousFiles: List<GcodeFile> = emptyList(), includeFiles: Boolean = true) =
+        repo.dashboard(previousFiles, includeFiles)
+}
+
+class GetFiles(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.listFiles()
 }
 
 class ControlPrint(private val repo: PrinterRepository) {
