@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -25,15 +27,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.zmod.ad5x.control.data.GcodeFile
+import com.zmod.ad5x.control.ui.components.ConfirmDialog
 import com.zmod.ad5x.control.ui.components.SectionCard
+import com.zmod.ad5x.control.ui.components.StatusPill
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.main.UiState
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+private enum class Kind { ALL, GCODE, THREE_MF }
+private enum class Sort { DATE, NAME, SIZE }
 
 @Composable
 fun FilesScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
     var slot by remember { mutableStateOf("2") }
     var mode by remember { mutableStateOf("orca") }
+    var query by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf(Kind.ALL) }
+    var sort by remember { mutableStateOf(Sort.DATE) }
+    var confirmFile by remember { mutableStateOf<String?>(null) }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -45,21 +61,78 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
     }
 
     SectionCard(title = "Отправка файла", icon = Icons.Filled.Upload) {
-        OutlinedTextField(value = slot, onValueChange = { slot = it }, label = { Text("Слот IFS для T0") }, singleLine = true)
+        OutlinedTextField(slot, { slot = it }, label = { Text("Слот IFS для T0") }, singleLine = true)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { mode = "orca"; picker.launch("*/*") }, modifier = Modifier.weight(1f)) { Text("В Orca / принтер") }
-            OutlinedButton(onClick = { mode = "moon"; picker.launch("*/*") }, modifier = Modifier.weight(1f)) { Text("В Moonraker") }
+            Button(onClick = { mode = "orca"; picker.launch("*/*") }, Modifier.weight(1f)) {
+                Text("В Orca / принтер", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { mode = "moon"; picker.launch("*/*") }, Modifier.weight(1f)) {
+                Text("В Moonraker", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (state.busy) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.padding(4.dp).padding(end = 8.dp).size(16.dp))
+                Text(state.lastAction, style = MaterialTheme.typography.bodySmall)
+            }
         }
         Text("ORCA_FF передаёт materialMappings и запускает печать с T0 → выбранный слот.", style = MaterialTheme.typography.bodySmall)
     }
 
-    SectionCard(title = "Файлы на принтере (${state.files.size})", icon = Icons.Filled.Folder) {
-        state.files.forEach { f ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(f.name, Modifier.weight(1f), maxLines = 1)
-                OutlinedButton(onClick = { vm.startFile(f.name) }) { Text("Старт") }
+    val visible = state.files.filter { f ->
+        f.name.contains(query, ignoreCase = true) && when (kind) {
+            Kind.ALL -> true
+            Kind.GCODE -> f.name.endsWith(".gcode", true)
+            Kind.THREE_MF -> f.name.endsWith(".3mf", true)
+        }
+    }.let { list ->
+        when (sort) {
+            Sort.DATE -> list.sortedByDescending { it.modified }
+            Sort.NAME -> list.sortedBy { it.name.lowercase() }
+            Sort.SIZE -> list.sortedByDescending { it.size }
+        }
+    }
+
+    SectionCard(title = "Файлы на принтере (${visible.size}/${state.files.size})", icon = Icons.Filled.Folder) {
+        OutlinedTextField(query, { query = it }, label = { Text("Поиск по имени") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Kind.entries.forEach { k ->
+                FilterChip(selected = kind == k, onClick = { kind = k }, label = {
+                    Text(when (k) { Kind.ALL -> "Все"; Kind.GCODE -> "G-code"; Kind.THREE_MF -> "3MF" },
+                        style = MaterialTheme.typography.labelSmall)
+                })
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Sort.entries.forEach { s ->
+                FilterChip(selected = sort == s, onClick = { sort = s }, label = {
+                    Text(when (s) { Sort.DATE -> "Дата"; Sort.NAME -> "Имя"; Sort.SIZE -> "Размер" },
+                        style = MaterialTheme.typography.labelSmall)
+                })
+            }
+            OutlinedButton(onClick = { vm.refresh() }) { Text("Обновить", style = MaterialTheme.typography.labelSmall) }
+        }
+        visible.forEach { f ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(f.name, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
+                StatusPill(formatSize(f.size), MaterialTheme.colorScheme.primary)
+                Text(formatDate(f.modified), style = MaterialTheme.typography.labelSmall)
+                OutlinedButton(onClick = { confirmFile = f.name }) {
+                    Text("Старт", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        if (visible.isEmpty()) Text("Нет файлов по фильтру")
+    }
+
+    confirmFile?.let { name ->
+        ConfirmDialog(
+            title = "Запустить печать?",
+            message = "Файл $name будет отправлен на принтер. Убедитесь, что стол свободен и филамент заправлен.",
+            confirmLabel = "Старт",
+            onConfirm = { vm.startFile(name) },
+            onDismiss = { confirmFile = null },
+        )
     }
 }
 
@@ -73,3 +146,15 @@ private fun fileName(context: Context, uri: Uri): String {
     if (!result.contains('.')) result += ".gcode"
     return result
 }
+
+private fun formatSize(bytes: Long): String = when {
+    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
+    bytes >= 1_000 -> "%.0f KB".format(bytes / 1_000.0)
+    else -> "$bytes B"
+}
+
+private fun formatDate(epochSeconds: Double): String = try {
+    DateTimeFormatter.ofPattern("dd.MM HH:mm").format(
+        Instant.ofEpochSecond(epochSeconds.toLong()).atZone(ZoneId.systemDefault())
+    )
+} catch (e: Exception) { "—" }
