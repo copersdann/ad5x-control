@@ -52,6 +52,7 @@ import com.zmod.ad5x.control.ui.screens.SpoolsScreen
 import com.zmod.ad5x.control.ui.screens.ToolsScreen
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.theme.AD5XControlTheme
+import com.zmod.ad5x.control.util.NavRequest
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
@@ -71,13 +72,25 @@ fun AppRoot() {
         state.error?.let { snackbar.showSnackbar(it) }
     }
 
+    val navRequest by NavRequest.target.collectAsStateWithLifecycle()
+    LaunchedEffect(navRequest) {
+        when (navRequest) {
+            "dashboard" -> screen = AppScreen.Dashboard
+            "ifs" -> screen = AppScreen.Ifs
+            "files" -> screen = AppScreen.Files
+            "tools" -> screen = AppScreen.Tools
+            "spools" -> screen = AppScreen.Spools
+        }
+        NavRequest.clear()
+    }
+
     val dark = when (state.settings.theme) {
         "dark" -> true
         "light" -> false
         else -> androidx.compose.foundation.isSystemInDarkTheme()
     }
 
-    AD5XControlTheme(darkTheme = dark) {
+    AD5XControlTheme(darkTheme = dark, dynamicColor = state.settings.dynamicColor) {
         val activity = context as Activity
         val wide = calculateWindowSizeClass(activity).widthSizeClass != WindowWidthSizeClass.Compact
 

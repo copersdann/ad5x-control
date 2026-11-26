@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Visibility
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zmod.ad5x.control.util.SharedFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -98,6 +100,23 @@ fun FilesScreen(state: UiState, vm: MainViewModel) {
             }
         }
         Text("ORCA_FF передаёт materialMappings и запускает печать с T0 → выбранный слот.", style = MaterialTheme.typography.bodySmall)
+    }
+
+    val shared by SharedFile.pending.collectAsStateWithLifecycle()
+    if (shared != null) {
+        SectionCard(title = "Файл из другого приложения") {
+            Text("${shared!!.name} (${formatSize(shared!!.bytes.size.toLong())})")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    vm.uploadOrca(shared!!.name, shared!!.bytes, slot.toIntOrNull() ?: 2)
+                    SharedFile.consume()
+                }, Modifier.weight(1f)) { Text("В Orca", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+                OutlinedButton(onClick = {
+                    vm.uploadMoonraker(shared!!.name, shared!!.bytes)
+                    SharedFile.consume()
+                }, Modifier.weight(1f)) { Text("В Moonraker", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+            }
+        }
     }
 
     val visible = state.files.filter { f ->

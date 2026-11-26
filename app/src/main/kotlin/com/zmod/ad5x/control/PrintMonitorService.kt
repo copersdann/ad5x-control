@@ -2,9 +2,10 @@ package com.zmod.ad5x.control
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.app.Service
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -57,6 +58,13 @@ class PrintMonitorService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
+    private fun actionIntent(action: String): PendingIntent {
+        val intent = Intent(this, PrintActionReceiver::class.java).putExtra("action", action)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+        return PendingIntent.getBroadcast(this, action.hashCode(), intent, flags)
+    }
+
     private fun baseNotification(title: String, text: String): NotificationCompat.Builder =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -64,6 +72,9 @@ class PrintMonitorService : Service() {
             .setContentText(text)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(android.R.drawable.ic_media_pause, "Пауза", actionIntent("pause"))
+            .addAction(android.R.drawable.ic_media_play, "Продолжить", actionIntent("resume"))
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Отмена", actionIntent("cancel"))
 
     private fun notify(title: String, text: String) {
         getSystemService(NotificationManager::class.java)

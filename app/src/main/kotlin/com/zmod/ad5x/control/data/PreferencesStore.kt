@@ -31,6 +31,7 @@ class PreferencesStore(private val context: Context) {
             theme = p[KEY_THEME] ?: "system",
             notifyOnFinish = p[KEY_NOTIFY] ?: true,
             monitorService = p[KEY_MONITOR] ?: false,
+            dynamicColor = p[KEY_DYNAMIC] ?: false,
         )
     }
 
@@ -50,6 +51,7 @@ class PreferencesStore(private val context: Context) {
             p[KEY_THEME] = s.theme
             p[KEY_NOTIFY] = s.notifyOnFinish
             p[KEY_MONITOR] = s.monitorService
+            p[KEY_DYNAMIC] = s.dynamicColor
         }
     }
 
@@ -66,5 +68,6 @@ class PreferencesStore(private val context: Context) {
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_NOTIFY = androidx.datastore.preferences.core.booleanPreferencesKey("notify_on_finish")
         val KEY_MONITOR = androidx.datastore.preferences.core.booleanPreferencesKey("monitor_service")
+        val KEY_DYNAMIC = androidx.datastore.preferences.core.booleanPreferencesKey("dynamic_color")
     }
 }

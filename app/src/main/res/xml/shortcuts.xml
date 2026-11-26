@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="dashboard"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_dialog_info"
+        android:shortcutShortLabel="@string/shortcut_dashboard"
+        android:shortcutLongLabel="@string/shortcut_dashboard_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zmod.ad5x.control"
+            android:targetClass="com.zmod.ad5x.control.MainActivity">
+            <extra android:name="nav" android:value="dashboard" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="ifs"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_dialog_info"
+        android:shortcutShortLabel="@string/shortcut_ifs"
+        android:shortcutLongLabel="@string/shortcut_ifs_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zmod.ad5x.control"
+            android:targetClass="com.zmod.ad5x.control.MainActivity">
+            <extra android:name="nav" android:value="ifs" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="files"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_dialog_info"
+        android:shortcutShortLabel="@string/shortcut_files"
+        android:shortcutLongLabel="@string/shortcut_files_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zmod.ad5x.control"
+            android:targetClass="com.zmod.ad5x.control.MainActivity">
+            <extra android:name="nav" android:value="files" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="tools"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_dialog_info"
+        android:shortcutShortLabel="@string/shortcut_tools"
+        android:shortcutLongLabel="@string/shortcut_tools_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.zmod.ad5x.control"
+            android:targetClass="com.zmod.ad5x.control.MainActivity">
+            <extra android:name="nav" android:value="tools" />
+        </intent>
+    </shortcut>
+</shortcuts>

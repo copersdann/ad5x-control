@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">AD5X Control</string>
+    <string name="shortcut_dashboard">Статус</string>
+    <string name="shortcut_dashboard_long">AD5X: статус печати</string>
+    <string name="shortcut_ifs">IFS</string>
+    <string name="shortcut_ifs_long">AD5X: слоты и катушки</string>
+    <string name="shortcut_files">Файлы</string>
+    <string name="shortcut_files_long">AD5X: файлы принтера</string>
+    <string name="shortcut_tools">Инструменты</string>
+    <string name="shortcut_tools_long">AD5X: стол, макросы, история</string>
 </resources>

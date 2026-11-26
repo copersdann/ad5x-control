@@ -92,4 +92,5 @@ data class AppSettings(
     val theme: String = "system",
     val notifyOnFinish: Boolean = true,
     val monitorService: Boolean = false,
+    val dynamicColor: Boolean = false,
 )

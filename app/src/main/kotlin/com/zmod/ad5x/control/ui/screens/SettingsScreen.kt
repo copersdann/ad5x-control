@@ -41,6 +41,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     var poll by remember(s.pollSeconds) { mutableStateOf(s.pollSeconds.toString()) }
     var notify by remember(s.notifyOnFinish) { mutableStateOf(s.notifyOnFinish) }
     var monitor by remember(s.monitorService) { mutableStateOf(s.monitorService) }
+    var dynamicColor by remember(s.dynamicColor) { mutableStateOf(s.dynamicColor) }
     var scale by remember(s.scaleBaseUrl) { mutableStateOf(s.scaleBaseUrl) }
     var spoolman by remember(s.spoolmanBaseUrl) { mutableStateOf(s.spoolmanBaseUrl) }
     var serial by remember(s.serial) { mutableStateOf(s.serial) }
@@ -84,6 +85,10 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             Text("Фоновая служба мониторинга", Modifier.weight(1f))
             Switch(checked = monitor, onCheckedChange = { monitor = it })
         }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Динамические цвета Android 12+", Modifier.weight(1f))
+            Switch(checked = dynamicColor, onCheckedChange = { dynamicColor = it })
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             androidx.compose.material3.OutlinedButton(onClick = { permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
                 Text("Разрешить уведомления")
@@ -98,6 +103,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             serial = serial.trim(), apiKey = apiKey.trim(), pollSeconds = poll.toIntOrNull() ?: 5,
             scaleBaseUrl = scale.trim(), spoolmanBaseUrl = spoolman.trim(),
             theme = s.theme, notifyOnFinish = notify, monitorService = monitor,
+            dynamicColor = dynamicColor,
         ))
         if (monitor) startMonitor(context) else stopMonitor(context)
     }, Modifier.fillMaxWidth()) { Text("Сохранить") }
