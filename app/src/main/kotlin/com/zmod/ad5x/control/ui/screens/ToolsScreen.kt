@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,6 +45,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
         vm.loadHistory()
         vm.loadMacros()
         vm.loadMesh()
+        vm.loadSystem()
     }
 
     SectionCard(title = "Температурные пресеты", icon = Icons.Filled.Build) {
@@ -82,6 +84,55 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             }
         }
         if (list.isEmpty()) Text("Макросы не найдены")
+    }
+
+    SectionCard(title = "Движение (jog / home)") {
+        val printing = state.printer.state == "printing" || state.orca?.status == "printing"
+        if (printing) {
+            Text("Движение заблокировано во время печати", color = MaterialTheme.colorScheme.error)
+        } else {
+            var step by remember { mutableStateOf("1") }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("0.1", "1", "10").forEach { s ->
+                    FilterChip(selected = step == s, onClick = { step = s }, label = { Text(s) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = { vm.gcode("G28") }, Modifier.weight(1f)) { Text("Home all") }
+                OutlinedButton(onClick = { vm.gcode("G28 X") }, Modifier.weight(1f)) { Text("X") }
+                OutlinedButton(onClick = { vm.gcode("G28 Y") }, Modifier.weight(1f)) { Text("Y") }
+                OutlinedButton(onClick = { vm.gcode("G28 Z") }, Modifier.weight(1f)) { Text("Z") }
+            }
+            fun jog(axis: String, sign: Int): String {
+                val value = sign * step.toFloat()
+                return "G91\nG1 $axis$value F6000\nG90"
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { vm.gcode(jog("X", -1)) }, Modifier.weight(1f)) { Text("X−") }
+                OutlinedButton(onClick = { vm.gcode(jog("X", 1)) }, Modifier.weight(1f)) { Text("X+") }
+                OutlinedButton(onClick = { vm.gcode(jog("Y", -1)) }, Modifier.weight(1f)) { Text("Y−") }
+                OutlinedButton(onClick = { vm.gcode(jog("Y", 1)) }, Modifier.weight(1f)) { Text("Y+") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { vm.gcode(jog("Z", -1)) }, Modifier.weight(1f)) { Text("Z−") }
+                OutlinedButton(onClick = { vm.gcode(jog("Z", 1)) }, Modifier.weight(1f)) { Text("Z+") }
+                OutlinedButton(onClick = { vm.gcode("M83\nG1 E10 F300\nM82") }, Modifier.weight(1f)) { Text("Выдать 10") }
+                OutlinedButton(onClick = { vm.gcode("M83\nG1 E-10 F300\nM82") }, Modifier.weight(1f)) { Text("Втянуть 10") }
+            }
+            OutlinedButton(onClick = { dangerousMacro = "M84" }) { Text("Моторы выкл (M84)") }
+        }
+    }
+
+    SectionCard(title = "Система (Fluidd-style)") {
+        state.system?.let { s ->
+            LabeledValue("Klipper", s.klipperState)
+            LabeledValue("Хост", s.hostname)
+            LabeledValue("CPU", "${s.cpu.toInt()}%")
+            LabeledValue("Память", "${s.memUsedMb} / ${s.memTotalMb} MB")
+            LabeledValue("Uptime", "${(s.uptimeSec / 3600).toInt()} ч")
+            LabeledValue("WebSocket", s.websocketConnections.toString())
+        } ?: Text("Системная информация не загружена")
+        OutlinedButton(onClick = { vm.loadSystem() }) { Text("Обновить") }
     }
 
     SectionCard(title = "История печати (${state.history.count})") {

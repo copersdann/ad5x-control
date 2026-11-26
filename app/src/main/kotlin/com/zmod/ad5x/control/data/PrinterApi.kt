@@ -58,6 +58,24 @@ class PrinterApi(
         .post(bodyText.toRequestBody("application/json".toMediaType()))
         .build()
 
+    suspend fun systemInfo(): SystemInfo {
+        val stats = json.parseToJsonElement(call(Request.Builder().url(moon("machine/proc_stats")).build())).jsonObject
+        val printer = json.parseToJsonElement(call(Request.Builder().url(moon("printer/info")).build())).jsonObject
+        val r = stats["result"]?.jsonObject
+        val p = printer["result"]?.jsonObject
+        val cpu = r?.get("system_cpu_usage")?.jsonObject?.get("cpu")?.jsonPrimitive?.doubleOrNull ?: 0.0
+        val mem = r?.get("system_memory")?.jsonObject
+        return SystemInfo(
+            cpu = cpu,
+            memUsedMb = (mem?.get("used")?.jsonPrimitive?.doubleOrNull ?: 0.0).toLong() / 1024,
+            memTotalMb = (mem?.get("total")?.jsonPrimitive?.doubleOrNull ?: 0.0).toLong() / 1024,
+            uptimeSec = r?.get("system_uptime")?.jsonPrimitive?.doubleOrNull ?: 0.0,
+            klipperState = p?.get("state")?.jsonPrimitive?.content ?: "",
+            hostname = p?.get("hostname")?.jsonPrimitive?.content ?: "",
+            websocketConnections = r?.get("websocket_connections")?.jsonPrimitive?.intOrNull ?: 0,
+        )
+    }
+
     suspend fun history(limit: Int = 20): HistoryResult {
         val url = moon("server/history/list").newBuilder().addQueryParameter("limit", limit.toString()).build()
         val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject

@@ -28,6 +28,22 @@ data class HistoryResult(
     val jobs: List<HistoryJob> = emptyList(),
 )
 
+data class TempSample(
+    val time: Long = 0,
+    val nozzle: Double = 0.0,
+    val bed: Double = 0.0,
+)
+
+data class SystemInfo(
+    val cpu: Double = 0.0,
+    val memUsedMb: Long = 0,
+    val memTotalMb: Long = 0,
+    val uptimeSec: Double = 0.0,
+    val klipperState: String = "",
+    val hostname: String = "",
+    val websocketConnections: Int = 0,
+)
+
 data class MeshProfile(
     val name: String = "",
     val points: List<List<Double>> = emptyList(),

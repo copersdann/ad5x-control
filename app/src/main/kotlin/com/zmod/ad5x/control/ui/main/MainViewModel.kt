@@ -8,6 +8,8 @@ import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.HistoryResult
 import com.zmod.ad5x.control.data.MeshProfile
+import com.zmod.ad5x.control.data.SystemInfo
+import com.zmod.ad5x.control.data.TempSample
 import com.zmod.ad5x.control.data.GcodeFile
 import com.zmod.ad5x.control.data.OrcaDetail
 import com.zmod.ad5x.control.data.OrcaSlot
@@ -39,6 +41,8 @@ data class UiState(
     val history: HistoryResult = HistoryResult(),
     val macros: List<String> = emptyList(),
     val mesh: MeshProfile? = null,
+    val system: SystemInfo? = null,
+    val tempHistory: List<TempSample> = emptyList(),
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -62,6 +66,12 @@ class MainViewModel(application: Application) : ViewModel() {
     fun refresh() = viewModelScope.launch {
         _uiState.value = _uiState.value.copy(loading = true)
         val d = withContext(Dispatchers.IO) { c.dashboard(_uiState.value.files) }
+        val sample = TempSample(
+            time = System.currentTimeMillis(),
+            nozzle = d.orca?.rightTemp ?: d.printer.nozzle,
+            bed = d.orca?.platTemp ?: d.printer.bed,
+        )
+        val history = (_uiState.value.tempHistory + sample).takeLast(60)
         _uiState.value = _uiState.value.copy(
             printer = d.printer,
             orca = d.orca,
@@ -70,6 +80,7 @@ class MainViewModel(application: Application) : ViewModel() {
             loading = false,
             connected = d.error == null,
             error = d.error,
+            tempHistory = history,
         )
     }
 
@@ -134,6 +145,10 @@ class MainViewModel(application: Application) : ViewModel() {
 
     fun thumbnailUrl(path: String): String = c.thumbnailUrl(path)
 
+    fun loadSystem() = action("Система обновлена") {
+        val s = withContext(Dispatchers.IO) { c.system() }
+        _uiState.value = _uiState.value.copy(system = s)
+    }
     fun loadHistory() = action("История загружена") {
         val h = withContext(Dispatchers.IO) { c.history(30) }
         _uiState.value = _uiState.value.copy(history = h)

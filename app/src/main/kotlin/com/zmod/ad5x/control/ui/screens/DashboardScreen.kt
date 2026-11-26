@@ -27,6 +27,7 @@ import com.zmod.ad5x.control.ui.AppScreen
 import com.zmod.ad5x.control.ui.components.CameraPreview
 import com.zmod.ad5x.control.ui.components.LabeledValue
 import com.zmod.ad5x.control.ui.components.SectionCard
+import com.zmod.ad5x.control.ui.components.TempChart
 import com.zmod.ad5x.control.ui.components.StatusPill
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.main.UiState
@@ -66,6 +67,14 @@ fun DashboardScreen(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TempTile("Сопло", o?.rightTemp ?: p.nozzle, o?.rightTargetTemp ?: p.nozzleTarget, Modifier.weight(1f))
             TempTile("Стол", o?.platTemp ?: p.bed, o?.platTargetTemp ?: p.bedTarget, Modifier.weight(1f))
+        }
+    }
+
+    SectionCard(title = "График температур") {
+        TempChart(state.tempHistory, Modifier.fillMaxWidth().height(120.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("■ Сопло", color = Color(0xFFE53935), style = MaterialTheme.typography.labelSmall)
+            Text("■ Стол", color = Color(0xFF1E88E5), style = MaterialTheme.typography.labelSmall)
         }
     }
 

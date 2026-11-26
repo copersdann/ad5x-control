@@ -33,6 +33,10 @@ class ManageIfs(private val repo: PrinterRepository) {
     suspend fun tare() = repo.tare()
 }
 
+class GetSystemInfo(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.systemInfo()
+}
+
 class GetHistory(private val repo: PrinterRepository) {
     suspend operator fun invoke(limit: Int = 20) = repo.history(limit)
 }
