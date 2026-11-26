@@ -71,12 +71,14 @@ fun DashboardScreen(
 
     SectionCard(title = "Управление печатью") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { vm.resume() }, modifier = Modifier.weight(1f)) {
-                Text("Продолжить", maxLines = 1)
+            OutlinedButton(onClick = { vm.resume() }, modifier = Modifier.weight(1.4f)) {
+                Text("Продолжить", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
-            OutlinedButton(onClick = { vm.pause() }, modifier = Modifier.weight(1f)) { Text("Пауза", maxLines = 1) }
+            OutlinedButton(onClick = { vm.pause() }, modifier = Modifier.weight(1f)) {
+                Text("Пауза", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
             Button(onClick = { vm.cancel() }, modifier = Modifier.weight(1f)) {
-                Text("Отмена", maxLines = 1)
+                Text("Отмена", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -109,9 +111,10 @@ fun DashboardScreen(
         }
     }
 
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { onNavigate(AppScreen.Spools) }, modifier = Modifier.weight(1f)) { Text("Катушки") }
-        Button(onClick = { onNavigate(AppScreen.Calibration) }, modifier = Modifier.weight(1f)) { Text("Калибровки") }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Button(onClick = { onNavigate(AppScreen.Tools) }, modifier = Modifier.weight(1f)) { Text("Инструменты", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+        Button(onClick = { onNavigate(AppScreen.Spools) }, modifier = Modifier.weight(1f)) { Text("Катушки", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
+        Button(onClick = { onNavigate(AppScreen.Calibration) }, modifier = Modifier.weight(1f)) { Text("Калибровки", maxLines = 1, style = MaterialTheme.typography.labelSmall) }
     }
 
     SectionCard(title = "Камера") {

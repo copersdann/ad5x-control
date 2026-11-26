@@ -33,6 +33,18 @@ class ManageIfs(private val repo: PrinterRepository) {
     suspend fun tare() = repo.tare()
 }
 
+class GetHistory(private val repo: PrinterRepository) {
+    suspend operator fun invoke(limit: Int = 20) = repo.history(limit)
+}
+
+class GetMacros(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.macros()
+}
+
+class GetBedMesh(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.bedMesh()
+}
+
 class GetAuxiliaryData(private val repo: PrinterRepository) {
     suspend fun scale(url: String) = repo.scaleWeights(url)
     suspend fun spoolman(url: String) = repo.spoolmanSpools(url)

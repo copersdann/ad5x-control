@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.zmod.ad5x.control.AD5XApp
 import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.FileMetadata
+import com.zmod.ad5x.control.data.HistoryResult
+import com.zmod.ad5x.control.data.MeshProfile
 import com.zmod.ad5x.control.data.GcodeFile
 import com.zmod.ad5x.control.data.OrcaDetail
 import com.zmod.ad5x.control.data.OrcaSlot
@@ -34,6 +36,9 @@ data class UiState(
     val connected: Boolean = false,
     val activeSlot: Int = 2,
     val previewFile: FileMetadata? = null,
+    val history: HistoryResult = HistoryResult(),
+    val macros: List<String> = emptyList(),
+    val mesh: MeshProfile? = null,
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -128,6 +133,24 @@ class MainViewModel(application: Application) : ViewModel() {
     }
 
     fun thumbnailUrl(path: String): String = c.thumbnailUrl(path)
+
+    fun loadHistory() = action("История загружена") {
+        val h = withContext(Dispatchers.IO) { c.history(30) }
+        _uiState.value = _uiState.value.copy(history = h)
+    }
+    fun loadMacros() = action("Макросы загружены") {
+        val m = withContext(Dispatchers.IO) { c.macros() }
+        _uiState.value = _uiState.value.copy(macros = m)
+    }
+    fun loadMesh() = action("Карта стола загружена") {
+        val m = withContext(Dispatchers.IO) { c.bedMesh() }
+        _uiState.value = _uiState.value.copy(mesh = m)
+    }
+    fun runMacro(name: String) = action("Макрос: $name") { c.gcode(name) }
+    fun setTemps(nozzle: Int, bed: Int) = action("Температуры $nozzle/$bed") {
+        c.gcode("M104 S$nozzle")
+        c.gcode("M140 S$bed")
+    }
 
     fun loadScale() = action("Опрос весов") {
         val text = c.aux.scale(c.settings.value.scaleBaseUrl)

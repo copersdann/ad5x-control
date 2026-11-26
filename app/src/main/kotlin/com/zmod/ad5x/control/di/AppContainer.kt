@@ -7,7 +7,10 @@ import com.zmod.ad5x.control.data.PrinterApi
 import com.zmod.ad5x.control.data.PrinterRepository
 import com.zmod.ad5x.control.domain.ControlPrint
 import com.zmod.ad5x.control.domain.GetAuxiliaryData
+import com.zmod.ad5x.control.domain.GetBedMesh
 import com.zmod.ad5x.control.domain.GetDashboard
+import com.zmod.ad5x.control.domain.GetHistory
+import com.zmod.ad5x.control.domain.GetMacros
 import com.zmod.ad5x.control.domain.ManageFiles
 import com.zmod.ad5x.control.domain.ManageIfs
 import com.zmod.ad5x.control.domain.SendGcode
@@ -31,6 +34,9 @@ class AppContainer(context: Context) {
     val files = ManageFiles(repository)
     val ifs = ManageIfs(repository)
     val aux = GetAuxiliaryData(repository)
+    val history = GetHistory(repository)
+    val macros = GetMacros(repository)
+    val bedMesh = GetBedMesh(repository)
 
     suspend fun saveSettings(value: AppSettings) {
         prefs.save(value)

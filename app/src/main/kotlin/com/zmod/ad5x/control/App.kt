@@ -49,6 +49,7 @@ import com.zmod.ad5x.control.ui.screens.FilesScreen
 import com.zmod.ad5x.control.ui.screens.IfsScreen
 import com.zmod.ad5x.control.ui.screens.SettingsScreen
 import com.zmod.ad5x.control.ui.screens.SpoolsScreen
+import com.zmod.ad5x.control.ui.screens.ToolsScreen
 import com.zmod.ad5x.control.ui.main.MainViewModel
 import com.zmod.ad5x.control.ui.theme.AD5XControlTheme
 
@@ -128,6 +129,7 @@ fun AppRoot() {
                         AppScreen.Files -> FilesScreen(state, vm)
                         AppScreen.Ifs -> IfsScreen(state, vm)
                         AppScreen.Spools -> SpoolsScreen(state, vm)
+                        AppScreen.Tools -> ToolsScreen(state, vm)
                         AppScreen.Console -> ConsoleScreen(state, vm)
                         AppScreen.Calibration -> CalibrationScreen()
                         AppScreen.Settings -> SettingsScreen(state, vm)

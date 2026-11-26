@@ -1,0 +1,38 @@
+package com.zmod.ad5x.control.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class HistoryJob(
+    @SerialName("job_id") val jobId: String = "",
+    val filename: String = "",
+    val status: String = "",
+    @SerialName("start_time") val startTime: Double = 0.0,
+    @SerialName("end_time") val endTime: Double = 0.0,
+    @SerialName("print_duration") val printDuration: Double = 0.0,
+    @SerialName("filament_used") val filamentUsed: Double = 0.0,
+    val metadata: HistoryMetadata? = null,
+)
+
+@Serializable
+data class HistoryMetadata(
+    @SerialName("layer_count") val layerCount: Int = 0,
+    @SerialName("estimated_time") val estimatedTime: Double = 0.0,
+    val slicer: String = "",
+)
+
+@Serializable
+data class HistoryResult(
+    val count: Int = 0,
+    val jobs: List<HistoryJob> = emptyList(),
+)
+
+data class MeshProfile(
+    val name: String = "",
+    val points: List<List<Double>> = emptyList(),
+    val minX: Double = 0.0,
+    val maxX: Double = 0.0,
+    val minY: Double = 0.0,
+    val maxY: Double = 0.0,
+)

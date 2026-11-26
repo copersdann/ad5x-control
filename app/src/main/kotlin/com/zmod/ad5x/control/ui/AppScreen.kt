@@ -2,6 +2,7 @@ package com.zmod.ad5x.control.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
@@ -15,6 +16,7 @@ enum class AppScreen(val label: String, val icon: ImageVector) {
     Files("Файлы", Icons.Filled.Folder),
     Ifs("IFS", Icons.Filled.Layers),
     Spools("Катушки", Icons.Filled.Scale),
+    Tools("Инструменты", Icons.Filled.Dashboard),
     Console("Консоль", Icons.Filled.Terminal),
     Calibration("Калибровки", Icons.Filled.Build),
     Settings("Настройки", Icons.Filled.Settings),

@@ -58,6 +58,39 @@ class PrinterApi(
         .post(bodyText.toRequestBody("application/json".toMediaType()))
         .build()
 
+    suspend fun history(limit: Int = 20): HistoryResult {
+        val url = moon("server/history/list").newBuilder().addQueryParameter("limit", limit.toString()).build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        return json.decodeFromString<HistoryResult>(root["result"]?.toString() ?: "{}")
+    }
+
+    suspend fun macros(): List<String> {
+        val root = json.parseToJsonElement(call(Request.Builder().url(moon("printer/objects/list")).build())).jsonObject
+        val objects = root["result"]?.jsonObject?.get("objects")?.jsonArray ?: return emptyList()
+        return objects.mapNotNull { el ->
+            val s = el.jsonPrimitive.content
+            s.takeIf { it.startsWith("gcode_macro ") }?.removePrefix("gcode_macro ")
+        }.filter { !it.startsWith('_') }.sorted()
+    }
+
+    suspend fun bedMesh(): MeshProfile? {
+        val url = moon("printer/objects/query").newBuilder().addQueryParameter("bed_mesh", "").build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val bm = root["result"]?.jsonObject?.get("status")?.jsonObject?.get("bed_mesh")?.jsonObject ?: return null
+        val profiles = bm["profiles"]?.jsonObject ?: return null
+        val chosen = profiles["auto"]?.jsonObject ?: profiles.values.firstOrNull() as? JsonObject ?: return null
+        val pts = chosen["points"]?.jsonArray?.mapNotNull { row ->
+            (row as? JsonArray)?.mapNotNull { it.jsonPrimitive.doubleOrNull }
+        }?.filter { it.isNotEmpty() } ?: return null
+        val params = chosen["mesh_params"]?.jsonObject
+        fun d(key: String) = params?.get(key)?.jsonPrimitive?.doubleOrNull ?: 0.0
+        return MeshProfile(
+            name = if (profiles["auto"] != null) "auto" else profiles.keys.first(),
+            points = pts,
+            minX = d("min_x"), maxX = d("max_x"), minY = d("min_y"), maxY = d("max_y"),
+        )
+    }
+
     /** ORCA_FF emulates the native screen; Moonraker print_stats does not see these prints. */
     suspend fun orcaDetail(): OrcaDetail {
         val s = settings()
