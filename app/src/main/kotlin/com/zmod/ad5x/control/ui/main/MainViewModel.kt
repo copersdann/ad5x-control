@@ -9,6 +9,7 @@ import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.HistoryResult
 import com.zmod.ad5x.control.data.MeshProfile
 import com.zmod.ad5x.control.data.SystemInfo
+import com.zmod.ad5x.control.data.UpdateEntry
 import com.zmod.ad5x.control.data.TempSample
 import com.zmod.ad5x.control.data.GcodeFile
 import com.zmod.ad5x.control.data.OrcaDetail
@@ -43,6 +44,7 @@ data class UiState(
     val mesh: MeshProfile? = null,
     val system: SystemInfo? = null,
     val tempHistory: List<TempSample> = emptyList(),
+    val updates: List<UpdateEntry> = emptyList(),
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -145,6 +147,11 @@ class MainViewModel(application: Application) : ViewModel() {
 
     fun thumbnailUrl(path: String): String = c.thumbnailUrl(path)
 
+    fun loadUpdates(refresh: Boolean = false) = action("Проверка обновлений") {
+        val list = withContext(Dispatchers.IO) { c.updates(refresh) }
+        _uiState.value = _uiState.value.copy(updates = list)
+    }
+    fun updateComponent(name: String) = action("Обновление $name") { c.updates.update(name) }
     fun loadSystem() = action("Система обновлена") {
         val s = withContext(Dispatchers.IO) { c.system() }
         _uiState.value = _uiState.value.copy(system = s)

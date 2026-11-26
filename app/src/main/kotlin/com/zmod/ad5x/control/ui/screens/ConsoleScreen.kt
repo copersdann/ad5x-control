@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.zmod.ad5x.control.util.BiometricGate
 import androidx.compose.ui.unit.dp
 import com.zmod.ad5x.control.ui.components.ConfirmDialog
 import com.zmod.ad5x.control.ui.components.SectionCard
@@ -25,6 +27,7 @@ import com.zmod.ad5x.control.ui.main.UiState
 
 @Composable
 fun ConsoleScreen(state: UiState, vm: MainViewModel) {
+    val context = LocalContext.current
     var cmd by remember { mutableStateOf("") }
     var confirmRestart by remember { mutableStateOf(false) }
 
@@ -74,7 +77,7 @@ fun ConsoleScreen(state: UiState, vm: MainViewModel) {
             message = "Перезапуск прошивки прервет текущую печать. Используйте при залипшем зонде.",
             confirmLabel = "Перезапустить",
             destructive = true,
-            onConfirm = { vm.gcode("FIRMWARE_RESTART") },
+            onConfirm = { BiometricGate.authenticate(context) { vm.gcode("FIRMWARE_RESTART") } },
             onDismiss = { confirmRestart = false },
         )
     }

@@ -59,6 +59,8 @@ dependencies {
   implementation(libs.androidx.compose.material3.windowsizeclass)
   implementation(libs.material.icons.extended)
   implementation(libs.datastore.preferences)
+  implementation(libs.androidx.biometric)
+  implementation(libs.androidx.fragment.ktx)
 
   // Arch Components
   implementation(libs.androidx.lifecycle.runtime.compose)

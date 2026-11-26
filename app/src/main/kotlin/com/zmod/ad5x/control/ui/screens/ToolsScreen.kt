@@ -22,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.zmod.ad5x.control.util.BiometricGate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -38,14 +40,17 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun ToolsScreen(state: UiState, vm: MainViewModel) {
+    val context = LocalContext.current
     var macroQuery by remember { mutableStateOf("") }
     var dangerousMacro by remember { mutableStateOf<String?>(null) }
+    var updateTarget by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         vm.loadHistory()
         vm.loadMacros()
         vm.loadMesh()
         vm.loadSystem()
+        vm.loadUpdates(false)
     }
 
     SectionCard(title = "Температурные пресеты", icon = Icons.Filled.Build) {
@@ -135,6 +140,31 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
         OutlinedButton(onClick = { vm.loadSystem() }) { Text("Обновить") }
     }
 
+    SectionCard(title = "Update manager") {
+        state.updates.forEach { u ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(u.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    StatusPill(if (u.needsUpdate) "доступно" else "актуально",
+                        if (u.needsUpdate) Color(0xFFF9A825) else Color(0xFF2E7D32))
+                    OutlinedButton(onClick = { updateTarget = u.name }) {
+                        Text("Обновить", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Text("${u.version} → ${u.remoteVersion} · ${u.channel}", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { vm.loadUpdates(false) }) { Text("Список") }
+            OutlinedButton(onClick = { vm.loadUpdates(true) }) { Text("Проверить") }
+        }
+    }
+
+    SectionCard(title = "Недоступно на этом Moonraker") {
+        Text("job_queue, timelapse, power_devices и файлы input shaper возвращают 404 — компоненты не включены в прошивке.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+
     SectionCard(title = "История печати (${state.history.count})") {
         state.history.jobs.forEach { job ->
             Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
@@ -153,12 +183,21 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
         OutlinedButton(onClick = { vm.loadHistory() }) { Text("Обновить историю") }
     }
 
+    updateTarget?.let { name ->
+        ConfirmDialog(
+            title = "Обновить $name?",
+            message = "Компонент будет обновлён через Moonraker. Принтер может перезагрузиться.",
+            confirmLabel = "Обновить", destructive = true,
+            onConfirm = { BiometricGate.authenticate(context) { vm.updateComponent(name) } }, onDismiss = { updateTarget = null },
+        )
+    }
+
     dangerousMacro?.let { m ->
         ConfirmDialog(
             title = "Выполнить $m?",
             message = "Этот макрос может изменить состояние принтера или перезапустить его.",
             confirmLabel = "Выполнить", destructive = true,
-            onConfirm = { vm.runMacro(m) }, onDismiss = { dangerousMacro = null },
+            onConfirm = { BiometricGate.authenticate(context) { vm.runMacro(m) } }, onDismiss = { dangerousMacro = null },
         )
     }
 }

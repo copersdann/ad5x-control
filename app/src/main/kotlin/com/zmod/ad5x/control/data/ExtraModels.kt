@@ -28,6 +28,14 @@ data class HistoryResult(
     val jobs: List<HistoryJob> = emptyList(),
 )
 
+data class UpdateEntry(
+    val name: String = "",
+    val version: String = "",
+    val remoteVersion: String = "",
+    val channel: String = "",
+    val needsUpdate: Boolean = false,
+)
+
 data class TempSample(
     val time: Long = 0,
     val nozzle: Double = 0.0,

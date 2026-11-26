@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.zmod.ad5x.control.util.BiometricGate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +41,7 @@ fun DashboardScreen(
     cameraUrl: String,
     onNavigate: (AppScreen) -> Unit,
 ) {
+    val context = LocalContext.current
     val p = state.printer
     val o = state.orca
     val status = (o?.status ?: p.state).ifBlank { "unknown" }
@@ -86,7 +89,7 @@ fun DashboardScreen(
             OutlinedButton(onClick = { vm.pause() }, modifier = Modifier.weight(1f)) {
                 Text("Пауза", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
-            Button(onClick = { vm.cancel() }, modifier = Modifier.weight(1f)) {
+            Button(onClick = { BiometricGate.authenticate(context) { vm.cancel() } }, modifier = Modifier.weight(1f)) {
                 Text("Отмена", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
         }

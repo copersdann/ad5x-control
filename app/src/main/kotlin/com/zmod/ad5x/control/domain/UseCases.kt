@@ -33,6 +33,11 @@ class ManageIfs(private val repo: PrinterRepository) {
     suspend fun tare() = repo.tare()
 }
 
+class GetUpdates(private val repo: PrinterRepository) {
+    suspend operator fun invoke(refresh: Boolean) = repo.updateStatus(refresh)
+    suspend fun update(name: String) = repo.updateComponent(name)
+}
+
 class GetSystemInfo(private val repo: PrinterRepository) {
     suspend operator fun invoke() = repo.systemInfo()
 }

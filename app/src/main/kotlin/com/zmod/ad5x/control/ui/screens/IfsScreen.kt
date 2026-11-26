@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.zmod.ad5x.control.util.BiometricGate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ private val MATERIAL_TYPES = listOf("PETG", "PLA", "ABS", "TPU", "PLA-CF", "PETG
 
 @Composable
 fun IfsScreen(state: UiState, vm: MainViewModel) {
+    val context = LocalContext.current
     var slotNo by remember { mutableStateOf("2") }
     var type by remember { mutableStateOf("PETG") }
     var red by remember { mutableFloatStateOf(0x26.toFloat()) }
@@ -133,7 +136,7 @@ fun IfsScreen(state: UiState, vm: MainViewModel) {
             title = "Сбросить цвета слотов?",
             message = "RESET_ZCOLOR вернёт стандартные цвета всех четырёх слотов.",
             confirmLabel = "Сбросить", destructive = true,
-            onConfirm = { vm.resetColors() }, onDismiss = { showReset = false },
+            onConfirm = { BiometricGate.authenticate(context) { vm.resetColors() } }, onDismiss = { showReset = false },
         )
     }
 }

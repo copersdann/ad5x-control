@@ -20,6 +20,8 @@ class PrinterRepository(private val api: PrinterApi) {
     suspend fun console(script: String) = api.console(script)
     suspend fun history(limit: Int) = api.history(limit)
     suspend fun systemInfo() = api.systemInfo()
+    suspend fun updateStatus(refresh: Boolean) = api.updateStatus(refresh)
+    suspend fun updateComponent(name: String) = api.updateComponent(name)
     suspend fun macros() = api.macros()
     suspend fun bedMesh() = api.bedMesh()
     suspend fun fileMetadata(name: String) = api.fileMetadata(name)

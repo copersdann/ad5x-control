@@ -58,6 +58,28 @@ class PrinterApi(
         .post(bodyText.toRequestBody("application/json".toMediaType()))
         .build()
 
+    suspend fun updateStatus(refresh: Boolean): List<UpdateEntry> {
+        val url = moon("machine/update/status").newBuilder()
+            .addQueryParameter("refresh", refresh.toString()).build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val info = root["result"]?.jsonObject?.get("version_info")?.jsonObject ?: return emptyList()
+        return info.entries.mapNotNull { (name, el) ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            val version = o["version"]?.jsonPrimitive?.content ?: ""
+            val remote = o["remote_version"]?.jsonPrimitive?.content ?: ""
+            UpdateEntry(
+                name = name,
+                version = version,
+                remoteVersion = remote,
+                channel = o["channel"]?.jsonPrimitive?.content ?: "",
+                needsUpdate = version.isNotBlank() && remote.isNotBlank() && version != remote,
+            )
+        }.sortedBy { it.name }
+    }
+
+    suspend fun updateComponent(name: String): String =
+        call(post(moon("machine/update/update"), "{\"name\":${json.encodeToString(name)}}"))
+
     suspend fun systemInfo(): SystemInfo {
         val stats = json.parseToJsonElement(call(Request.Builder().url(moon("machine/proc_stats")).build())).jsonObject
         val printer = json.parseToJsonElement(call(Request.Builder().url(moon("printer/info")).build())).jsonObject
