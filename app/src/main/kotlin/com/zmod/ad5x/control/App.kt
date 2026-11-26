@@ -69,7 +69,7 @@ fun AppRoot() {
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(state.error) {
-        state.error?.let { snackbar.showSnackbar(it) }
+        state.error?.takeIf { it.isNotBlank() }?.let { snackbar.showSnackbar(it) }
     }
 
     val navRequest by NavRequest.target.collectAsStateWithLifecycle()

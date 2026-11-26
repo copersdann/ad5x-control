@@ -125,9 +125,45 @@ fun IfsScreen(state: UiState, vm: MainViewModel) {
 
     SectionCard(title = "Сервис IFS") {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.tare() }) { Text("Тара весов", style = MaterialTheme.typography.labelSmall) }
-            OutlinedButton(onClick = { vm.gcode("GET_ZCOLOR") }) { Text("Состояние", style = MaterialTheme.typography.labelSmall) }
-            OutlinedButton(onClick = { vm.gcode("LOAD_FILAMENT") }) { Text("Загрузить", style = MaterialTheme.typography.labelSmall) }
+            OutlinedButton(onClick = { vm.tare() }, Modifier.weight(1f)) {
+                Text("Тара весов", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { vm.gcode("GET_ZCOLOR") }, Modifier.weight(1f)) {
+                Text("Цвета", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { vm.gcode("IFS_UNLOCK") }, Modifier.weight(1f)) {
+                Text("Разблок. IFS", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { vm.gcode("LOAD_FILAMENT") }, Modifier.weight(1f)) {
+                Text("Загрузить", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { vm.gcode("PURGE_FILAMENT") }, Modifier.weight(1f)) {
+                Text("Продуть", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { vm.gcode("CLEAR_ACTIVE_SPOOL") }, Modifier.weight(1f)) {
+                Text("Сброс катушки", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { vm.gcode("ZCONTROL_ON") }, Modifier.weight(1f)) {
+                Text("Контроль вкл", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+            OutlinedButton(onClick = { vm.gcode("ZCONTROL_OFF") }, Modifier.weight(1f)) {
+                Text("Контроль выкл", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        val status = state.lastAction
+        if (status.isNotBlank()) {
+            Text("Последнее: $status", style = MaterialTheme.typography.bodySmall,
+                color = if (state.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        }
+        if (state.busy) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp))
+                Text("  Выполнение…", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 

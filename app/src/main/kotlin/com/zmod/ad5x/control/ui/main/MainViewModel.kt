@@ -84,7 +84,7 @@ class MainViewModel(application: Application) : ViewModel() {
             files = d.files,
             loading = false,
             connected = d.error == null,
-            error = d.error,
+            error = d.error?.takeIf { it.isNotBlank() },
             tempHistory = history,
         )
         StatusWidgetProvider.update(

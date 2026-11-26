@@ -10,7 +10,7 @@ class PrinterRepository(private val api: PrinterApi) {
         try { state = api.moonState() } catch (e: Exception) { errors += "Moonraker: ${e.message}" }
         try { detail = api.orcaDetail() } catch (e: Exception) { errors += "ORCA_FF: ${e.message}" }
         try { files = api.listFiles() } catch (e: Exception) { errors += "files: ${e.message}" }
-        return DashboardData(state, detail, files, errors.joinToString(" · ").trim())
+        return DashboardData(state, detail, files, errors.joinToString(" · ").trim().ifBlank { null })
     }
 
     suspend fun pause() = api.job("pause")
