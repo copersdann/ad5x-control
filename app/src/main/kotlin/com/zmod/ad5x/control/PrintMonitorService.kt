@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.IBinder
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
-import androidx.media.app.NotificationCompat.MediaStyle
 import android.support.v4.media.session.MediaSessionCompat
 import com.zmod.ad5x.control.AD5XApp
 import com.zmod.ad5x.control.data.OrcaDetail
@@ -166,11 +165,7 @@ class PrintMonitorService : Service() {
             .setCustomContentView(views)
             .setCustomBigContentView(views)
             .setProgress(100, progress, false)
-            .setStyle(
-                MediaStyle()
-                    .setMediaSession(mediaSession?.sessionToken)
-                    .setShowActionsInCompactView(0, 1, 2)
-            )
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
             .addAction(android.R.drawable.ic_media_pause, "Пауза", actionIntent("pause"))
             .addAction(android.R.drawable.ic_media_play, "Продолжить", actionIntent("resume"))
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Отмена", actionIntent("cancel"))
