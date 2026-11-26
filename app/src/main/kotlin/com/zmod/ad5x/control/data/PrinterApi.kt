@@ -220,6 +220,7 @@ class PrinterApi(
             bedTarget = num(bed, "target", base.bedTarget),
             progress = num(sd, "progress", base.progress),
             filamentUsed = num(ps, "filament_used", base.filamentUsed),
+            printDuration = num(ps, "print_duration", base.printDuration),
             layer = int(ps?.get("info")?.jsonObject, "current_layer", base.layer),
             totalLayer = int(ps?.get("info")?.jsonObject, "total_layer", base.totalLayer),
             extruder = str(th, "extruder", base.extruder),

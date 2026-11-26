@@ -47,6 +47,7 @@ data class PrinterState(
     val bedTarget: Double = 0.0,
     val progress: Double = 0.0,
     val filamentUsed: Double = 0.0,
+    val printDuration: Double = 0.0,
     val layer: Int = 0,
     val totalLayer: Int = 0,
     val extruder: String = "extruder",
