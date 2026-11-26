@@ -68,7 +68,7 @@ private enum class Sort { DATE, NAME, SIZE }
 fun FilesScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
     LaunchedEffect(Unit) { vm.loadFiles() }
-    var slot by remember { mutableStateOf("2") }
+    var slot by remember(state.settings.defaultSlot) { mutableStateOf(state.settings.defaultSlot.toString()) }
     var mode by remember { mutableStateOf("orca") }
     var query by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf(Kind.ALL) }

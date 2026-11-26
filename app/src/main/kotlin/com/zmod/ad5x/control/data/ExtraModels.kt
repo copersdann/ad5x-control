@@ -28,6 +28,13 @@ data class HistoryResult(
     val jobs: List<HistoryJob> = emptyList(),
 )
 
+data class SensorState(
+    val ifsDetected: Boolean = false,
+    val headDetected: Boolean = false,
+    val ifsEnabled: Boolean = false,
+    val headEnabled: Boolean = false,
+)
+
 data class UpdateEntry(
     val name: String = "",
     val version: String = "",

@@ -89,7 +89,7 @@ fun DashboardScreen(
             OutlinedButton(onClick = { vm.pause() }, modifier = Modifier.weight(1f)) {
                 Text("Пауза", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
-            Button(onClick = { BiometricGate.authenticate(context) { vm.cancel() } }, modifier = Modifier.weight(1f)) {
+            Button(onClick = { BiometricGate.authenticate(context, state.settings.biometricEnabled) { vm.cancel() } }, modifier = Modifier.weight(1f)) {
                 Text("Отмена", maxLines = 1, style = MaterialTheme.typography.labelSmall)
             }
         }

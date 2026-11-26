@@ -93,4 +93,10 @@ data class AppSettings(
     val notifyOnFinish: Boolean = true,
     val monitorService: Boolean = false,
     val dynamicColor: Boolean = false,
+    val autoRefresh: Boolean = true,
+    val biometricEnabled: Boolean = true,
+    val keepScreenOn: Boolean = false,
+    val showInternalMacros: Boolean = false,
+    val defaultSlot: Int = 2,
+    val printerAlias: String = "AD5X",
 )

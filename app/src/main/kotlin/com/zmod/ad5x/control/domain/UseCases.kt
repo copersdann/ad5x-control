@@ -43,6 +43,11 @@ class GetUpdates(private val repo: PrinterRepository) {
     suspend fun update(name: String) = repo.updateComponent(name)
 }
 
+class GetSensors(private val repo: PrinterRepository) {
+    suspend operator fun invoke() = repo.sensorStates()
+    suspend fun log(path: String) = repo.logTail(path)
+}
+
 class GetSystemInfo(private val repo: PrinterRepository) {
     suspend operator fun invoke() = repo.systemInfo()
 }

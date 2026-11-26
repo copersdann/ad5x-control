@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,15 +42,43 @@ import com.zmod.ad5x.control.ui.main.UiState
 
 private val MATERIAL_TYPES = listOf("PETG", "PLA", "ABS", "TPU", "PLA-CF", "PETG-CF", "SILK")
 
+private data class IfsAction(
+    val title: String,
+    val command: String,
+    val description: String,
+    val dangerous: Boolean = false,
+)
+
+private val IFS_ACTIONS = listOf(
+    IfsAction("Тарировка весов", "LOAD_CELL_TARE",
+        "Обнуляет показание тензодатчика H1. Делайте перед работой с IFS или при ложных срабатываниях контроля веса."),
+    IfsAction("Состояние цветов", "GET_ZCOLOR",
+        "Выводит в консоль текущий материал, цвет и номер активного слота для каждого из 4 IFS-каналов."),
+    IfsAction("Разблокировать IFS", "IFS_UNLOCK",
+        "Снимает блокировку механизма IFS. Используйте после ошибки подачи или при заклинивании катушки."),
+    IfsAction("Загрузить пруток", "LOAD_FILAMENT",
+        "Общая загрузка прутка в экструдер через текущий активный слот. Альтернатива IN_ZCOLOR SLOT=n NAPR=0."),
+    IfsAction("Продуть сопло", "PURGE_FILAMENT",
+        "Продавливает небольшое количество филамента через сопло для смены материала или после простоя."),
+    IfsAction("Сброс катушки", "CLEAR_ACTIVE_SPOOL",
+        "Сбрасывает запомненный Z-Mod активный spool. После этого нужно снова указать слот через SET_EXTRUDER_SLOT.", true),
+    IfsAction("Контроль Z вкл", "ZCONTROL_ON",
+        "Включает контроль веса/зазора во время печати (NOZZLE_CONTROL). При срабатывании вызывает ABORT или PAUSE."),
+    IfsAction("Контроль Z выкл", "ZCONTROL_OFF",
+        "Отключает контроль Z на время ручных операций. Обязательно включите обратно перед печатью.", true),
+)
+
 @Composable
 fun IfsScreen(state: UiState, vm: MainViewModel) {
     val context = LocalContext.current
-    var slotNo by remember { mutableStateOf("2") }
+    LaunchedEffect(Unit) { vm.loadSensors() }
+    var slotNo by remember(state.settings.defaultSlot) { mutableStateOf(state.settings.defaultSlot.toString()) }
     var type by remember { mutableStateOf("PETG") }
     var red by remember { mutableFloatStateOf(0x26.toFloat()) }
     var green by remember { mutableFloatStateOf(0xA6.toFloat()) }
     var blue by remember { mutableFloatStateOf(0x9A.toFloat()) }
     var showReset by remember { mutableStateOf(false) }
+    var actionDetail by remember { mutableStateOf<IfsAction?>(null) }
     val hex = "%02X%02X%02X".format(red.toInt(), green.toInt(), blue.toInt())
     val active = state.activeSlot
 
@@ -123,35 +153,31 @@ fun IfsScreen(state: UiState, vm: MainViewModel) {
         }
     }
 
-    SectionCard(title = "Сервис IFS") {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.tare() }, Modifier.weight(1f)) {
-                Text("Тара весов", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+    SectionCard(title = "Сервис IFS — 8 команд") {
+        val sensors = state.sensors
+        if (sensors != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusPill("IFS ${if (sensors.ifsDetected) "есть" else "нет"}",
+                    if (sensors.ifsDetected) Color(0xFF2E7D32) else Color(0xFF9E9E9E))
+                StatusPill("Головка ${if (sensors.headDetected) "есть" else "нет"}",
+                    if (sensors.headDetected) Color(0xFF2E7D32) else Color(0xFF9E9E9E))
             }
-            OutlinedButton(onClick = { vm.gcode("GET_ZCOLOR") }, Modifier.weight(1f)) {
-                Text("Цвета", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-            OutlinedButton(onClick = { vm.gcode("IFS_UNLOCK") }, Modifier.weight(1f)) {
-                Text("Разблок. IFS", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
+            Text("Датчики: IFS ${if (sensors.ifsEnabled) "активен" else "выкл"}, головка ${if (sensors.headEnabled) "активен" else "выкл"}",
+                style = MaterialTheme.typography.bodySmall)
+        } else {
+            OutlinedButton(onClick = { vm.loadSensors() }) { Text("Прочитать датчики") }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.gcode("LOAD_FILAMENT") }, Modifier.weight(1f)) {
-                Text("Загрузить", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-            OutlinedButton(onClick = { vm.gcode("PURGE_FILAMENT") }, Modifier.weight(1f)) {
-                Text("Продуть", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-            OutlinedButton(onClick = { vm.gcode("CLEAR_ACTIVE_SPOOL") }, Modifier.weight(1f)) {
-                Text("Сброс катушки", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { vm.gcode("ZCONTROL_ON") }, Modifier.weight(1f)) {
-                Text("Контроль вкл", maxLines = 1, style = MaterialTheme.typography.labelSmall)
-            }
-            OutlinedButton(onClick = { vm.gcode("ZCONTROL_OFF") }, Modifier.weight(1f)) {
-                Text("Контроль выкл", maxLines = 1, style = MaterialTheme.typography.labelSmall)
+        IFS_ACTIONS.forEach { action ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Text(action.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(action.description, style = MaterialTheme.typography.bodySmall)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(action.command, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary)
+                    OutlinedButton(onClick = { actionDetail = action }) {
+                        Text("Выполнить", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
             }
         }
         val status = state.lastAction
@@ -161,10 +187,25 @@ fun IfsScreen(state: UiState, vm: MainViewModel) {
         }
         if (state.busy) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp))
+                CircularProgressIndicator(Modifier.size(14.dp))
                 Text("  Выполнение…", style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+
+    actionDetail?.let { action ->
+        ConfirmDialog(
+            title = action.title,
+            message = "${action.description}\n\nКоманда: ${action.command}",
+            confirmLabel = "Выполнить",
+            destructive = action.dangerous,
+            onConfirm = {
+                BiometricGate.authenticate(context, state.settings.biometricEnabled && action.dangerous) {
+                    if (action.command == "LOAD_CELL_TARE") vm.tare() else vm.gcode(action.command)
+                }
+            },
+            onDismiss = { actionDetail = null },
+        )
     }
 
     if (showReset) {

@@ -9,6 +9,7 @@ import com.zmod.ad5x.control.data.AppSettings
 import com.zmod.ad5x.control.data.FileMetadata
 import com.zmod.ad5x.control.data.HistoryResult
 import com.zmod.ad5x.control.data.MeshProfile
+import com.zmod.ad5x.control.data.SensorState
 import com.zmod.ad5x.control.data.SystemInfo
 import com.zmod.ad5x.control.data.UpdateEntry
 import com.zmod.ad5x.control.data.TempSample
@@ -47,6 +48,8 @@ data class UiState(
     val tempHistory: List<TempSample> = emptyList(),
     val updates: List<UpdateEntry> = emptyList(),
     val consoleHistory: List<String> = emptyList(),
+    val sensors: SensorState? = null,
+    val logText: String = "",
 )
 
 /** UI layer: only exposes StateFlow + intent-like methods; all work is in domain use cases. */
@@ -62,7 +65,7 @@ class MainViewModel(application: Application) : ViewModel() {
         }
         viewModelScope.launch {
             while (isActive) {
-                doRefresh(includeFiles = false)
+                if (c.settings.value.autoRefresh) doRefresh(includeFiles = false)
                 delay(c.settings.value.pollSeconds * 1000L)
             }
         }
@@ -178,6 +181,14 @@ class MainViewModel(application: Application) : ViewModel() {
         _uiState.value = _uiState.value.copy(updates = list)
     }
     fun updateComponent(name: String) = action("Обновление $name") { c.updates.update(name) }
+    fun loadSensors() = action("Датчики обновлены") {
+        val s = withContext(Dispatchers.IO) { c.sensors() }
+        _uiState.value = _uiState.value.copy(sensors = s)
+    }
+    fun loadLog(path: String) = action("Лог: $path") {
+        val text = withContext(Dispatchers.IO) { c.sensors.log(path) }
+        _uiState.value = _uiState.value.copy(logText = text)
+    }
     fun loadSystem() = action("Система обновлена") {
         val s = withContext(Dispatchers.IO) { c.system() }
         _uiState.value = _uiState.value.copy(system = s)

@@ -42,6 +42,12 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     var notify by remember(s.notifyOnFinish) { mutableStateOf(s.notifyOnFinish) }
     var monitor by remember(s.monitorService) { mutableStateOf(s.monitorService) }
     var dynamicColor by remember(s.dynamicColor) { mutableStateOf(s.dynamicColor) }
+    var autoRefresh by remember(s.autoRefresh) { mutableStateOf(s.autoRefresh) }
+    var biometric by remember(s.biometricEnabled) { mutableStateOf(s.biometricEnabled) }
+    var keepOn by remember(s.keepScreenOn) { mutableStateOf(s.keepScreenOn) }
+    var internalMacros by remember(s.showInternalMacros) { mutableStateOf(s.showInternalMacros) }
+    var defaultSlot by remember(s.defaultSlot) { mutableStateOf(s.defaultSlot.toString()) }
+    var alias by remember(s.printerAlias) { mutableStateOf(s.printerAlias) }
     var scale by remember(s.scaleBaseUrl) { mutableStateOf(s.scaleBaseUrl) }
     var spoolman by remember(s.spoolmanBaseUrl) { mutableStateOf(s.spoolmanBaseUrl) }
     var serial by remember(s.serial) { mutableStateOf(s.serial) }
@@ -69,6 +75,30 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     SectionCard(title = "Интеграции") {
         OutlinedTextField(scale, { scale = it }, label = { Text("Весы ESP32 base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(spoolman, { spoolman = it }, label = { Text("Spoolman base URL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    }
+
+    SectionCard(title = "Профиль и автоматизация") {
+        OutlinedTextField(alias, { alias = it }, label = { Text("Имя принтера") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(defaultSlot, { defaultSlot = it }, label = { Text("Слот по умолчанию для T0") }, singleLine = true)
+    }
+
+    SectionCard(title = "Автоматизация и безопасность") {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Автообновление статуса", Modifier.weight(1f))
+            Switch(checked = autoRefresh, onCheckedChange = { autoRefresh = it })
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Биометрия на опасные действия", Modifier.weight(1f))
+            Switch(checked = biometric, onCheckedChange = { biometric = it })
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Держать экран включённым", Modifier.weight(1f))
+            Switch(checked = keepOn, onCheckedChange = { keepOn = it })
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Text("Показывать внутренние макросы", Modifier.weight(1f))
+            Switch(checked = internalMacros, onCheckedChange = { internalMacros = it })
+        }
     }
 
     SectionCard(title = "Тема и уведомления") {
@@ -103,7 +133,9 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             serial = serial.trim(), apiKey = apiKey.trim(), pollSeconds = poll.toIntOrNull() ?: 5,
             scaleBaseUrl = scale.trim(), spoolmanBaseUrl = spoolman.trim(),
             theme = s.theme, notifyOnFinish = notify, monitorService = monitor,
-            dynamicColor = dynamicColor,
+            dynamicColor = dynamicColor, autoRefresh = autoRefresh, biometricEnabled = biometric,
+            keepScreenOn = keepOn, showInternalMacros = internalMacros,
+            defaultSlot = defaultSlot.toIntOrNull() ?: 2, printerAlias = alias.trim().ifBlank { "AD5X" },
         ))
         if (monitor) startMonitor(context) else stopMonitor(context)
     }, Modifier.fillMaxWidth()) { Text("Сохранить") }

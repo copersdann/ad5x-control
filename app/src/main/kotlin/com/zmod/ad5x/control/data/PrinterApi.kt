@@ -58,6 +58,30 @@ class PrinterApi(
         .post(bodyText.toRequestBody("application/json".toMediaType()))
         .build()
 
+    suspend fun sensorStates(): SensorState {
+        val url = moon("printer/objects/query").newBuilder()
+            .addQueryParameter("filament_motion_sensor ifs_motion_sensor", "")
+            .addQueryParameter("filament_switch_sensor head_switch_sensor", "")
+            .build()
+        val root = json.parseToJsonElement(call(Request.Builder().url(url).build())).jsonObject
+        val status = root["result"]?.jsonObject?.get("status")?.jsonObject
+        fun obj(key: String): JsonObject? = status?.get(key)?.jsonObject
+        val ifs = obj("filament_motion_sensor ifs_motion_sensor")
+        val head = obj("filament_switch_sensor head_switch_sensor")
+        return SensorState(
+            ifsDetected = ifs?.get("filament_detected")?.jsonPrimitive?.content == "true",
+            ifsEnabled = ifs?.get("enabled")?.jsonPrimitive?.content == "true",
+            headDetected = head?.get("filament_detected")?.jsonPrimitive?.content == "true",
+            headEnabled = head?.get("enabled")?.jsonPrimitive?.content == "true",
+        )
+    }
+
+    suspend fun logTail(path: String, lines: Int = 40): String {
+        val encoded = path.split('/').joinToString("/") { java.net.URLEncoder.encode(it, "UTF-8") }
+        val text = call(Request.Builder().url(moon("server/files/logs/$encoded")).build())
+        return text.split('\n').takeLast(lines).joinToString("\n")
+    }
+
     suspend fun updateStatus(refresh: Boolean): List<UpdateEntry> {
         val url = moon("machine/update/status").newBuilder()
             .addQueryParameter("refresh", refresh.toString()).build()
@@ -110,7 +134,7 @@ class PrinterApi(
         return objects.mapNotNull { el ->
             val s = el.jsonPrimitive.content
             s.takeIf { it.startsWith("gcode_macro ") }?.removePrefix("gcode_macro ")
-        }.filter { !it.startsWith('_') }.sorted()
+        }.sorted()
     }
 
     suspend fun bedMesh(): MeshProfile? {

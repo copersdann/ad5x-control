@@ -78,7 +78,9 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
 
     SectionCard(title = "Макросы (${state.macros.size})") {
         OutlinedTextField(macroQuery, { macroQuery = it }, label = { Text("Поиск макроса") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        val list = state.macros.filter { it.contains(macroQuery, true) }
+        val list = state.macros.filter {
+            it.contains(macroQuery, true) && (state.settings.showInternalMacros || !it.startsWith("_"))
+        }
         list.take(40).forEach { macro ->
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(macro, Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.bodyMedium)
@@ -166,6 +168,16 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             style = MaterialTheme.typography.bodySmall)
     }
 
+    SectionCard(title = "Логи (как в Fluidd)") {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { vm.loadLog("klipper.log") }) { Text("Klipper") }
+            OutlinedButton(onClick = { vm.loadLog("zmod/console.log") }) { Text("Z-Mod") }
+            OutlinedButton(onClick = { vm.loadLog("moonraker.log") }) { Text("Moonraker") }
+        }
+        Text(state.logText.takeLast(2000).ifBlank { "Лог не загружен" },
+            style = MaterialTheme.typography.bodySmall, maxLines = 24)
+    }
+
     SectionCard(title = "История печати (${state.history.count})") {
         state.history.jobs.forEach { job ->
             Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
@@ -190,7 +202,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             title = "Повторить печать?",
             message = "Файл $name будет запущен заново. Убедитесь, что стол свободен.",
             confirmLabel = "Старт",
-            onConfirm = { BiometricGate.authenticate(context) { vm.startFile(name) } },
+            onConfirm = { BiometricGate.authenticate(context, state.settings.biometricEnabled) { vm.startFile(name) } },
             onDismiss = { repeatFile = null },
         )
     }
@@ -200,7 +212,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             title = "Обновить $name?",
             message = "Компонент будет обновлён через Moonraker. Принтер может перезагрузиться.",
             confirmLabel = "Обновить", destructive = true,
-            onConfirm = { BiometricGate.authenticate(context) { vm.updateComponent(name) } }, onDismiss = { updateTarget = null },
+            onConfirm = { BiometricGate.authenticate(context, state.settings.biometricEnabled) { vm.updateComponent(name) } }, onDismiss = { updateTarget = null },
         )
     }
 
@@ -209,7 +221,7 @@ fun ToolsScreen(state: UiState, vm: MainViewModel) {
             title = "Выполнить $m?",
             message = "Этот макрос может изменить состояние принтера или перезапустить его.",
             confirmLabel = "Выполнить", destructive = true,
-            onConfirm = { BiometricGate.authenticate(context) { vm.runMacro(m) } }, onDismiss = { dangerousMacro = null },
+            onConfirm = { BiometricGate.authenticate(context, state.settings.biometricEnabled) { vm.runMacro(m) } }, onDismiss = { dangerousMacro = null },
         )
     }
 }

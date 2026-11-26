@@ -32,6 +32,12 @@ class PreferencesStore(private val context: Context) {
             notifyOnFinish = p[KEY_NOTIFY] ?: true,
             monitorService = p[KEY_MONITOR] ?: false,
             dynamicColor = p[KEY_DYNAMIC] ?: false,
+            autoRefresh = p[KEY_AUTO_REFRESH] ?: true,
+            biometricEnabled = p[KEY_BIOMETRIC] ?: true,
+            keepScreenOn = p[KEY_KEEP_ON] ?: false,
+            showInternalMacros = p[KEY_INTERNAL_MACROS] ?: false,
+            defaultSlot = p[KEY_DEFAULT_SLOT] ?: 2,
+            printerAlias = p[KEY_ALIAS] ?: "AD5X",
         )
     }
 
@@ -52,6 +58,12 @@ class PreferencesStore(private val context: Context) {
             p[KEY_NOTIFY] = s.notifyOnFinish
             p[KEY_MONITOR] = s.monitorService
             p[KEY_DYNAMIC] = s.dynamicColor
+            p[KEY_AUTO_REFRESH] = s.autoRefresh
+            p[KEY_BIOMETRIC] = s.biometricEnabled
+            p[KEY_KEEP_ON] = s.keepScreenOn
+            p[KEY_INTERNAL_MACROS] = s.showInternalMacros
+            p[KEY_DEFAULT_SLOT] = s.defaultSlot
+            p[KEY_ALIAS] = s.printerAlias
         }
     }
 
@@ -69,5 +81,11 @@ class PreferencesStore(private val context: Context) {
         val KEY_NOTIFY = androidx.datastore.preferences.core.booleanPreferencesKey("notify_on_finish")
         val KEY_MONITOR = androidx.datastore.preferences.core.booleanPreferencesKey("monitor_service")
         val KEY_DYNAMIC = androidx.datastore.preferences.core.booleanPreferencesKey("dynamic_color")
+        val KEY_AUTO_REFRESH = androidx.datastore.preferences.core.booleanPreferencesKey("auto_refresh")
+        val KEY_BIOMETRIC = androidx.datastore.preferences.core.booleanPreferencesKey("biometric")
+        val KEY_KEEP_ON = androidx.datastore.preferences.core.booleanPreferencesKey("keep_screen_on")
+        val KEY_INTERNAL_MACROS = androidx.datastore.preferences.core.booleanPreferencesKey("internal_macros")
+        val KEY_DEFAULT_SLOT = intPreferencesKey("default_slot")
+        val KEY_ALIAS = stringPreferencesKey("printer_alias")
     }
 }

@@ -8,7 +8,8 @@ import androidx.fragment.app.FragmentActivity
 
 /** Biometric / device-credential gate for destructive printer actions. */
 object BiometricGate {
-    fun authenticate(context: Context, onSuccess: () -> Unit) {
+    fun authenticate(context: Context, enabled: Boolean = true, onSuccess: () -> Unit) {
+        if (!enabled) { onSuccess(); return }
         val activity = context as? FragmentActivity ?: run { onSuccess(); return }
         val authenticator = BiometricManager.from(activity).canAuthenticate(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
